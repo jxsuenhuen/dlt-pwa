@@ -71,6 +71,7 @@ jobs:
           cp index.html app.js styles.css sw.js manifest.json icon.svg history.json latest.json dlt-license-admin.html _site/
           cp data/latest.json _site/data/
           cp research/v4-ledger.html _site/research/
+          cp research/v5-lab.html _site/research/
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
