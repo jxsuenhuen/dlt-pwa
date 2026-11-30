@@ -71,9 +71,9 @@ async function initCloud(){
  }catch(e){cloudReady=false;cloudMessage('云同步未就绪：'+(e.message||e)+'。本机记录仍保留。')}
 }
 async function loginCloud(){
- const url=$('sbUrl').value.trim().replace(/\\/$/,'');
+ let url=$('sbUrl').value.trim();while(url.endsWith('/'))url=url.slice(0,-1);
  const key=$('sbKey').value.trim(),email=$('sbEmail').value.trim(),password=$('sbPassword').value;
- if(!/^https:\\/\\/[a-z0-9-]+\\.supabase\\.co$/i.test(url))throw Error('Supabase 项目 URL 格式不正确');
+ let parsedUrl;try{parsedUrl=new URL(url)}catch{throw Error('Supabase 项目 URL 格式不正确')}if(parsedUrl.protocol!=='https:'||!parsedUrl.hostname.endsWith('.supabase.co'))throw Error('Supabase 项目 URL 格式不正确');
  if(!key||/^service_role$/i.test(key))throw Error('请填写公开 anon / publishable key，不能使用 service_role');
  if(!email||!password)throw Error('请填写邮箱和密码');
  localStorage.setItem('dlt-sync-config-v1',JSON.stringify({url,key}));
