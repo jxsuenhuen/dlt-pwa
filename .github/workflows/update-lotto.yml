@@ -72,7 +72,8 @@ jobs:
           cp data/latest.json _site/data/
           cp research/v4-ledger.html _site/research/
           cp research/v5-lab.html _site/research/
-          cp research/final.html _site/research/
+          cp research/final.html research/final-1.4.html _site/research/
+          test -s _site/research/final-1.4.html
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
