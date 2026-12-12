@@ -141,11 +141,13 @@ async function autoCheckDraws(){
   if(!response.ok)throw Error('开奖数据读取失败 HTTP '+response.status);
   const data=await response.json();
   const byIssue=new Map((Array.isArray(data)?data:[]).map(x=>[String(x.issue),x]));
-  const records=ledger();let changed=0,waitingOfficial=0;
+  const records=ledger();let changed=0,waitingUnverified=0,officialCount=0,mirrorCount=0;
   for(const rec of records){
    if(rec.actual)continue;
    const draw=byIssue.get(String(rec.issue));if(!draw)continue;
-   if(draw.source!=='中国体彩接口'){waitingOfficial++;continue}
+   const official=draw.source==='中国体彩接口';
+   const mirrored=draw.source==='第三方数据交叉核对（非官方）';
+   if(!official&&!mirrored){waitingUnverified++;continue}
    const front=draw.front,back=draw.back;
    if(!Array.isArray(front)||!Array.isArray(back)||front.length!==5||back.length!==2||
       new Set(front).size!==5||new Set(back).size!==2||
@@ -153,15 +155,17 @@ async function autoCheckDraws(){
       !back.every(n=>Number.isInteger(n)&&n>=1&&n<=12))continue;
    const lines=rec.lines||[{front:rec.front,back:rec.back}];
    rec.actual={front:[...front].sort((a,b)=>a-b),back:[...back].sort((a,b)=>a-b),
-    enteredAt:new Date().toISOString(),source:'中国体育彩票官方接口',drawDate:draw.date||''};
+    enteredAt:new Date().toISOString(),source:official?'中国体育彩票官方接口':'第三方双源交叉核验（非官方）',drawDate:draw.date||''};
+   if(official)officialCount++;else mirrorCount++;
    rec.lineResults=lines.map((p,j)=>({line:j+1,frontHits:hits(p.front,front),backHits:hits(p.back,back)}));
    rec.frontHits=rec.lineResults.reduce((m,x)=>Math.max(m,x.frontHits),0);
    rec.backHits=rec.lineResults.reduce((m,x)=>Math.max(m,x.backHits),0);
    changed++;
   }
   if(changed){localStorage.setItem(KEY,JSON.stringify(records));renderLedger();if(cloudReady)await syncLedgerCloud();
-   drawStatus('自动核对完成：新增 '+changed+' 期官方开奖结果并完成命中统计；'+(cloudReady?'已同步云端。':'本机已保存，登录后可同步。'),true);
-  }else if(waitingOfficial){drawStatus('已检测到目标期号有第三方数据，但尚无官方接口确认；暂不自动登记，防止错误数据。')}
+   drawStatus('自动核对完成：新增 '+changed+' 期并完成命中统计（官方 '+officialCount+' 期；第三方双源交叉核验 '+mirrorCount+' 期，非官方）；'+(cloudReady?'已同步云端。':'本机已保存，登录后可同步。'),true);
+  }else if(waitingUnverified){drawStatus('检测到未通过来源校验的数据 '+waitingUnverified+' 期，暂不自动登记。')}
+  else if(mirrorCount){drawStatus('已使用第三方双源交叉核验数据；请以体彩官方公告最终确认。',true)}
   else{drawStatus('自动监测正常：暂无待自动核对的官方新开奖；最后检查 '+new Date().toLocaleString(),true)}
  }catch(e){drawStatus('自动监测暂不可用：'+(e.message||e)+'。原有预测记录未更改。')}
  finally{drawPollBusy=false}
