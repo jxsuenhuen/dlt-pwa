@@ -31,7 +31,8 @@ jobs:
         id: keys
         shell: bash
         run: |
-          node <<'NODE' >> "$GITHUB_OUTPUT"
+          node <<'NODE'
+          const fs = require('fs');
           const { generateKeyPairSync, randomBytes } = require('crypto');
           const { publicKey, privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1', publicKeyEncoding: { format: 'jwk' }, privateKeyEncoding: { format: 'jwk' } });
           const b64 = v => Buffer.from(v, 'base64url');
@@ -39,11 +40,8 @@ jobs:
           const priv = privateKey.d;
           const push = randomBytes(32).toString('base64url');
           const ingest = randomBytes(32).toString('base64url');
-          for (const value of [pub, priv, push, ingest]) console.log('::add-mask::' + value);
-          console.log('public_key=' + pub);
-          console.log('private_key=' + priv);
-          console.log('push_secret=' + push);
-          console.log('ingest_secret=' + ingest);
+          for (const value of [pub, priv, push, ingest]) process.stdout.write('::add-mask::' + value + '\\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'public_key=' + pub + '\\nprivate_key=' + priv + '\\npush_secret=' + push + '\\ningest_secret=' + ingest + '\\n');
           NODE
       - name: Store private keys only in Supabase Edge Function secrets
         env:
