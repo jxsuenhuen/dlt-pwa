@@ -1,0 +1,37 @@
+name: Suzhou Job Radar Smoke Test
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'job-radar/**'
+      - '.github/workflows/job-radar-smoke-test.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check deployed PWA files and branding
+        run: |
+          test -s job-radar/index.html
+          grep -q '苏州职聘雷达' job-radar/index.html
+          ! grep -q '大乐透' job-radar/index.html
+          grep -q 'vapidPublicKey: "BCltGNwWorMt9du7vBc7qQLd4Nk5X5Ux7Xg8FmwgKC74K_zId01oessweYxm3Wm5jxPLu2lFzObi3Lwa3sc_KEo"' job-radar/config.js
+      - name: Check published page
+        run: |
+          curl -fsS https://jxsuenhuen.github.io/dlt-pwa/job-radar/ | grep -q '苏州职聘雷达'
+          curl -fsS https://jxsuenhuen.github.io/dlt-pwa/job-radar/config.js | grep -q 'vapidPublicKey'
+      - name: Check Supabase jobs table and deployed Edge Functions
+        env:
+          SUPABASE_URL: https://jqyphhdbzrnmjftaqfws.supabase.co
+          SUPABASE_ANON_KEY: sb_publishable_w__6GdOqQbGzGCKnbobPrQ_EqMp29KP
+        run: |
+          code=$(curl -sS -o /tmp/jobs.json -w '%{http_code}' "$SUPABASE_URL/rest/v1/job_radar_jobs?select=id&limit=1" -H "apikey: $SUPABASE_ANON_KEY")
+          test "$code" = "200" || { cat /tmp/jobs.json; echo "job_radar_jobs REST status=$code"; exit 1; }
+          for fn in subscribe send-push ingest-job; do
+            code=$(curl -sS -o /tmp/fn.txt -w '%{http_code}' -X OPTIONS "$SUPABASE_URL/functions/v1/$fn" -H 'Origin: https://jxsuenhuen.github.io' -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: apikey,content-type')
+            test "$code" = "200" || { cat /tmp/fn.txt; echo "$fn OPTIONS status=$code"; exit 1; }
+          done
+          echo "Database REST and all three Edge Function CORS preflights passed."
