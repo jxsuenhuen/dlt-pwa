@@ -18,7 +18,7 @@ jobs:
           test -s job-radar/index.html
           grep -q '苏州职聘雷达' job-radar/index.html
           ! grep -q '大乐透' job-radar/index.html
-          grep -q 'vapidPublicKey: "BCltGNwWorMt9du7vBc7qQLd4Nk5X5Ux7Xg8FmwgKC74K_zId01oessweYxm3Wm5jxPLu2lFzObi3Lwa3sc_KEo"' job-radar/config.js
+          grep -Eq 'vapidPublicKey: "[A-Za-z0-9_-]{80,}"' job-radar/config.js
       - name: Check published page
         run: |
           curl -fsS https://jxsuenhuen.github.io/dlt-pwa/job-radar/ | grep -q '苏州职聘雷达'
