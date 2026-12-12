@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101c35"><title>大乐透预测器 · 正式使用版</title>
+<style>
+:root{color-scheme:dark;--panel:#192947;--line:#344968;--text:#eef3ff;--muted:#aebbd0;--blue:#a9c2ff;--gold:#f1cf91;--green:#9dd8b6;--red:#f0a3a3}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#101c35,#1a3152);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;padding:20px}main{max-width:1100px;margin:auto}h1{font-size:clamp(26px,5vw,38px);margin:10px 0}h2{font-size:20px;margin:0 0 12px}.muted,.small{color:var(--muted)}.small{font-size:12px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:19px;margin:16px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}label{display:block;color:var(--muted);font-size:13px;margin:0 0 6px}select,input{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:#101c35;color:var(--text);font:inherit}button{border:0;border-radius:10px;padding:12px 17px;background:var(--blue);color:#142442;font-weight:750;cursor:pointer;margin:8px 8px 0 0}button.secondary{background:#344968;color:var(--text)}.balls{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.ball{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#dce7ff;color:#142442;font-weight:850;font-size:18px}.ball.back{background:#f4d9a7;color:#493316}.notice{background:#263a5a;border-left:3px solid var(--gold);border-radius:9px;padding:12px;margin:12px 0}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}.stat{background:#101c35;padding:13px;border-radius:12px}.stat strong{display:block;font-size:24px}.good{color:var(--green)}.bad{color:var(--red)}table{border-collapse:collapse;width:100%;min-width:650px}th,td{padding:9px;border-bottom:1px solid var(--line);text-align:center}th{color:#cbd8f0}.scroll{overflow:auto}pre{white-space:pre-wrap;word-break:break-word;background:#101c35;padding:12px;border-radius:10px}
+</style></head><body><main>
+<a href="../index.html" style="color:#b9ccf5">← 返回 V15 主页面</a>
+<h1>大乐透预测器 · FINAL 2.0 云端自动预测版</h1><p class="muted">FINAL 2.0：在 FINAL 1.5 基础上增加云端定时生成、自动封存及跨设备同步显示；开奖后继续由后台核验并登记。</p>
+<div class="notice"><b>选号原则：</b>公平随机开奖下，各号码组合的理论概率相同，历史冷热和遗漏不能证明下一期更可能出现。本版默认使用均匀概率选号，并在多注时尽量扩大前后区号码覆盖、减少注间重叠；这改善组合分散度，不代表单注概率变高。请量力而行。</div>
+<div class="panel"><h2>① 数据检查与逐期样本外回测</h2><div class="grid">
+<div><label>回测最近多少期</label><select id="testN"><option>100</option><option>300</option><option>500</option><option selected>1000</option></select></div>
+<div><label>模型使用窗口</label><select id="window"><option value="30">近30期</option><option value="60">近60期</option><option value="120" selected>近120期</option><option value="300">近300期</option></select></div>
+<div><label>对比模型</label><select id="model"><option value="uniform" selected>均匀概率基线（推荐）</option><option value="blend">历史频率实验模型</option><option value="freq">纯频率实验模型</option></select></div></div>
+<button id="run">运行可复现逐期回测</button><p id="dataStatus" class="muted">正在读取历史数据…</p><div id="report"></div></div>
+<div class="panel"><h2>② 生成并封存未来期预测</h2><div class="notice" id="cloudSyncStatus">请在本页配置 Supabase 并登录；电脑与 iPhone 使用同一项目和账号即可同步。</div><div class="notice" id="autoDrawStatus">自动开奖监测：正在初始化。页面保持打开时每2分钟检查最新官方开奖数据；GitHub 云端每15分钟执行预测封存与开奖核验任务。</div>
+<div class="grid">
+<div><label>Supabase 项目 URL</label><input id="sbUrl" type="url" placeholder="https://xxxx.supabase.co" autocomplete="url"></div>
+<div><label>匿名公钥（anon / publishable key）</label><input id="sbKey" type="password" placeholder="仅填写 anon 或 publishable key" autocomplete="off"></div>
+<div><label>邮箱</label><input id="sbEmail" type="email" autocomplete="username" placeholder="登录邮箱"></div>
+<div><label>密码</label><input id="sbPassword" type="password" autocomplete="current-password" placeholder="Supabase 登录密码"></div>
+</div>
+<button type="button" id="cloudLoginBtn">保存配置并登录同步</button>
+<button type="button" class="secondary" id="cloudSyncBtn">立即同步云端记录</button>
+<button type="button" class="secondary" id="cloudLogoutBtn">退出本页登录</button>
+<p class="small">本页独立登录，不依赖 V15 页面本地存储。FINAL 2.0 云端自动封存记录登录后自动同步显示。项目 URL 和公开 anon/publishable key 会保存在本机；密码不会保存。有效登录会话可自动恢复。页面打开且联网时自动监测开奖并同步，页面关闭时不会在 iPhone 浏览器后台执行。请勿填写 service_role 密钥。</p><div class="grid"><div><label>目标期号</label><input id="issue" placeholder="例如 26137" inputmode="numeric"></div><div><label>模型窗口</label><select id="pickWindow"><option value="30">近30期</option><option value="60">近60期</option><option value="120" selected>近120期</option><option value="300">近300期</option></select></div><div><label>选号策略</label><select id="pickModel"><option value="uniform" selected>均匀概率 + 覆盖组合（推荐）</option><option value="blend">历史频率实验模型</option><option value="freq">纯频率实验模型</option></select></div><div><label>生成注数</label><select id="ticketCount"><option value="1">1注</option><option value="3" selected>3注（分散组合）</option><option value="5">5注（分散组合）</option></select></div></div>
+<button id="predict">生成并封存本期号码</button><div id="prediction"></div><button class="secondary" id="export">导出预测记录 JSON</button><label style="margin-top:12px">导入此前导出的预测记录</label><input type="file" id="importFile" accept="application/json"><div id="ledgerStatus" class="small"></div><div id="autoPredictionDisplay"></div></div>
+<div class="panel"><h2>③ 开奖后登记实际号码</h2><div class="grid"><div><label>期号</label><input id="resultIssue" placeholder="与封存预测一致"></div><div><label>实际前区5个号码（空格或逗号分隔）</label><input id="actualFront" placeholder="01 12 24 28 32"></div><div><label>实际后区2个号码</label><input id="actualBack" placeholder="01 08"></div></div><button id="verify">保存开奖核对</button><div id="verifyResult"></div><div class="scroll" id="ledgerTable"></div></div>
+<div class="panel"><h2>④ 模型规则与限制</h2><p>默认策略采用大乐透规则下的均匀概率基线：前区35选5、后区12选2，不根据历史频率人为偏置号码。多注组合使用覆盖优化，尽量让不同注覆盖更多不同前区和后区号码，并降低注间重叠。</p><p>历史频率模型保留为实验对照，不作为默认预测依据。任何历史回测都不能证明未来中奖优势；多注覆盖不会改变单注中奖概率，增加注数也会增加成本。预测记录保存在本机缓存；完成 FINAL 1.3 云端表配置并登录后，可在电脑与 iPhone 间同步。建议仍定期导出备份。</p></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);let rows=[];const KEY='dlt_v52_prediction_ledger';
+let cloudClient=null,cloudUser=null,cloudReady=false,cloudBusy=false;
+const CLOUD_TABLE='dlt_prediction_records';
+function cloudMessage(s,good=false){const e=$('cloudSyncStatus');if(e){e.textContent=s;e.style.borderLeftColor=good?'#9dd8b6':'#f1cf91'}}
+let supabaseLibPromise=null;
+function loadSupabaseLibrary(){
+ if(window.supabase?.createClient)return Promise.resolve(window.supabase);
+ if(supabaseLibPromise)return supabaseLibPromise;
+ supabaseLibPromise=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
+  script.async=true;
+  script.onload=()=>window.supabase?.createClient?resolve(window.supabase):reject(Error('Supabase SDK 加载后未找到 createClient'));
+  script.onerror=()=>reject(Error('Supabase SDK 加载失败，请切换网络后重试'));
+  document.head.appendChild(script);
+ });
+ return supabaseLibPromise;
+}
+function readCloudConfig(){try{return JSON.parse(localStorage.getItem('dlt-sync-config-v1')||'{}')}catch{return {}}}
+function showCloudConfig(){
+ const cfg=readCloudConfig();
+ $('sbUrl').value=cfg.url||'';
+ $('sbKey').value=cfg.key||'';
+}
+async function connectCloud(cfg){
+ const lib=await loadSupabaseLibrary();
+ cloudClient=lib.createClient(cfg.url,cfg.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ const {data:{session},error}=await cloudClient.auth.getSession();
+ if(error)throw error;
+ if(!session){cloudReady=false;cloudUser=null;return false}
+ cloudUser=session.user;cloudReady=true;return true;
+}
+async function initCloud(){
+ try{
+  const cfg=readCloudConfig();
+  if(!cfg.url||!cfg.key){cloudReady=false;cloudMessage('尚未配置：请在下方填写 Supabase URL、公钥和账号登录。');showCloudConfig();return}
+  showCloudConfig();
+  const ok=await connectCloud(cfg);
+  if(!ok){cloudMessage('配置已保存，但本页尚未登录。请填写邮箱和密码，点击「保存配置并登录同步」。');return}
+  await syncLedgerCloud();
+ }catch(e){cloudReady=false;cloudMessage('云同步未就绪：'+(e.message||e)+'。本机记录仍保留。')}
+}
+async function loginCloud(){
+ let url=$('sbUrl').value.trim();while(url.endsWith('/'))url=url.slice(0,-1);
+ const key=$('sbKey').value.trim(),email=$('sbEmail').value.trim(),password=$('sbPassword').value;
+ let parsedUrl;try{parsedUrl=new URL(url)}catch{throw Error('Supabase 项目 URL 格式不正确')}if(parsedUrl.protocol!=='https:'||!parsedUrl.hostname.endsWith('.supabase.co'))throw Error('Supabase 项目 URL 格式不正确');
+ if(!key||/^service_role$/i.test(key))throw Error('请填写公开 anon / publishable key，不能使用 service_role');
+ if(!email||!password)throw Error('请填写邮箱和密码');
+ localStorage.setItem('dlt-sync-config-v1',JSON.stringify({url,key}));
+ const lib=await loadSupabaseLibrary();
+ cloudClient=lib.createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ const {data,error}=await cloudClient.auth.signInWithPassword({email,password});
+ if(error)throw error;
+ cloudUser=data.user;cloudReady=true;$('sbPassword').value='';
+ await syncLedgerCloud();
+}
+
+async function syncLedgerCloud(){if(!cloudReady||cloudBusy)return;cloudBusy=true;try{
+ const uid=cloudUser.id;
+ const {data:before,error:e1}=await cloudClient.from(CLOUD_TABLE).select('issue,record').eq('user_id',uid);if(e1)throw e1;
+ const cloudMap=new Map((before||[]).map(x=>[String(x.issue),x.record]));
+ for(const rec of ledger()){const issue=String(rec.issue),remote=cloudMap.get(issue);
+  if(!remote){const {error}=await cloudClient.from(CLOUD_TABLE).insert({user_id:uid,issue,record:rec});if(error&&error.code!=='23505')throw error}
+  else if(rec.actual&&!remote.actual){const merged={...remote,actual:rec.actual,lineResults:rec.lineResults,frontHits:rec.frontHits,backHits:rec.backHits};const {error}=await cloudClient.from(CLOUD_TABLE).update({record:merged,updated_at:new Date().toISOString()}).eq('user_id',uid).eq('issue',issue);if(error)throw error}
+ }
+ const {data:after,error:e2}=await cloudClient.from(CLOUD_TABLE).select('issue,record').eq('user_id',uid);if(e2)throw e2;
+ const merged=new Map(ledger().map(x=>[String(x.issue),x]));for(const item of after||[])merged.set(String(item.issue),item.record);
+ localStorage.setItem(KEY,JSON.stringify([...merged.values()]));renderLedger();
+ cloudMessage('云端已同步：'+(after||[]).length+' 条封存记录；账号 '+(cloudUser.email||'已登录')+'。',true);
+ }finally{cloudBusy=false}}
+
+const pad=n=>String(n).padStart(2,'0');
+function seeded(seed){let x=seed>>>0;return()=>{x+=0x6D2B79F5;let t=x;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296}}
+function hashSeed(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function chooseWeighted(scores,k,rng){const pool=scores.map((s,i)=>({n:i+1,w:Math.max(.0000001,s)})),out=[];while(out.length<k){let sum=pool.reduce((a,x)=>a+x.w,0),r=rng()*sum,idx=pool.length-1;for(let i=0;i<pool.length;i++){r-=pool[i].w;if(r<=0){idx=i;break}}out.push(pool[idx].n);pool.splice(idx,1)}return out.sort((a,b)=>a-b)}
+function scoreSet(prior,zone,mode,window){const max=zone==='front'?35:12,k=zone==='front'?5:2,sample=prior.slice(-window),freq=Array(max).fill(0);sample.forEach(d=>d[zone].forEach(n=>freq[n-1]++));const empirical=freq.map(v=>v/sample.length),uniform=k/max;if(mode==='uniform')return Array(max).fill(1);if(mode==='freq')return empirical.map(x=>Math.max(.000001,x));return empirical.map(x=>0.8*uniform+0.2*x)}
+function pick(prior,mode,window,seed){const rng=seeded(seed);return{front:chooseWeighted(scoreSet(prior,'front',mode,window),5,rng),back:chooseWeighted(scoreSet(prior,'back',mode,window),2,rng)}}
+function overlap(a,b){return a.filter(x=>b.includes(x)).length}
+function makePortfolio(prior,mode,window,seed,count){
+ const lines=[],usedFront=new Set(),usedBack=new Set();
+ for(let line=0;line<count;line++){
+  let best=null,bestScore=-Infinity;
+  for(let c=0;c<1200;c++){
+   const p=pick(prior,mode,window,hashSeed(seed+'|line'+line+'|candidate'+c));
+   if(lines.some(x=>x.front.join(',')===p.front.join(',')&&x.back.join(',')===p.back.join(',')))continue;
+   const newF=p.front.filter(n=>!usedFront.has(n)).length;
+   const newB=p.back.filter(n=>!usedBack.has(n)).length;
+   let pairPenalty=0;
+   for(const old of lines)pairPenalty+=overlap(p.front,old.front)*1.5+overlap(p.back,old.back)*2.5;
+   const tie=seeded(hashSeed(seed+'|tie'+line+'|'+c))();
+   const score=newF*2.2+newB*3.2-pairPenalty+tie*0.0001;
+   if(score>bestScore){bestScore=score;best=p;}
+  }
+  if(best){lines.push(best);best.front.forEach(n=>usedFront.add(n));best.back.forEach(n=>usedBack.add(n));}
+ }
+ return lines;
+}
+function hits(a,b){return a.filter(n=>b.includes(n)).length}
+function chooseNoHit(total,k){let p=1;for(let i=0;i<k;i++)p*=(total-k-i)/(total-i);return p}
+
+let drawPollBusy=false,drawPollTimer=null;
+function drawStatus(message,good=false){const e=$('autoDrawStatus');if(e){e.textContent=message;e.style.borderLeftColor=good?'#9dd8b6':'#f1cf91'}}
+async function autoCheckDraws(){
+ if(drawPollBusy||!navigator.onLine||document.visibilityState==='hidden')return;
+ drawPollBusy=true;
+ try{
+  const response=await fetch('../history.json?auto_check='+Date.now(),{cache:'no-store'});
+  if(!response.ok)throw Error('开奖数据读取失败 HTTP '+response.status);
+  const data=await response.json();
+  const byIssue=new Map((Array.isArray(data)?data:[]).map(x=>[String(x.issue),x]));
+  const records=ledger();let changed=0,waitingOfficial=0;
+  for(const rec of records){
+   if(rec.actual)continue;
+   const draw=byIssue.get(String(rec.issue));if(!draw)continue;
+   if(draw.source!=='中国体彩接口'){waitingOfficial++;continue}
+   const front=draw.front,back=draw.back;
+   if(!Array.isArray(front)||!Array.isArray(back)||front.length!==5||back.length!==2||
+      new Set(front).size!==5||new Set(back).size!==2||
+      !front.every(n=>Number.isInteger(n)&&n>=1&&n<=35)||
+      !back.every(n=>Number.isInteger(n)&&n>=1&&n<=12))continue;
+   const lines=rec.lines||[{front:rec.front,back:rec.back}];
+   rec.actual={front:[...front].sort((a,b)=>a-b),back:[...back].sort((a,b)=>a-b),
+    enteredAt:new Date().toISOString(),source:'中国体育彩票官方接口',drawDate:draw.date||''};
+   rec.lineResults=lines.map((p,j)=>({line:j+1,frontHits:hits(p.front,front),backHits:hits(p.back,back)}));
+   rec.frontHits=rec.lineResults.reduce((m,x)=>Math.max(m,x.frontHits),0);
+   rec.backHits=rec.lineResults.reduce((m,x)=>Math.max(m,x.backHits),0);
+   changed++;
+  }
+  if(changed){localStorage.setItem(KEY,JSON.stringify(records));renderLedger();if(cloudReady)await syncLedgerCloud();
+   drawStatus('自动核对完成：新增 '+changed+' 期官方开奖结果并完成命中统计；'+(cloudReady?'已同步云端。':'本机已保存，登录后可同步。'),true);
+  }else if(waitingOfficial){drawStatus('已检测到目标期号有第三方数据，但尚无官方接口确认；暂不自动登记，防止错误数据。')}
+  else{drawStatus('自动监测正常：暂无待自动核对的官方新开奖；最后检查 '+new Date().toLocaleString(),true)}
+ }catch(e){drawStatus('自动监测暂不可用：'+(e.message||e)+'。原有预测记录未更改。')}
+ finally{drawPollBusy=false}
+}
+function startDrawMonitor(){
+ if(drawPollTimer)clearInterval(drawPollTimer);
+ autoCheckDraws();
+ drawPollTimer=setInterval(autoCheckDraws,120000);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')autoCheckDraws()});
+ window.addEventListener('online',autoCheckDraws);
+}
+
+function ledger(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return []}}
+function saveLedger(a){localStorage.setItem(KEY,JSON.stringify(a));renderLedger();if(cloudReady)syncLedgerCloud().catch(e=>cloudMessage('本机已保存，但云端同步失败：'+(e.message||e)+'。点击同步按钮重试。'))}
+function renderLedger(){const a=ledger();$('ledgerStatus').textContent='本机缓存 '+a.length+' 条记录；已配置并登录时会同步至云端。建议仍定期导出备份。';$('ledgerTable').innerHTML=a.length?'<table><tr><th>期号</th><th>模型/窗口</th><th>预测前区</th><th>预测后区</th><th>实际核对</th><th>命中</th></tr>'+a.slice().sort((x,y)=>Number(y.issue)-Number(x.issue)).map(x=>'<tr><td>'+x.issue+'</td><td>'+x.model+' / '+x.window+(x.autoGenerated?' · 云端自动':'')+'</td><td>'+x.front.map(pad).join(' ')+'</td><td>'+x.back.map(pad).join(' ')+'</td><td>'+(x.actual?'已核对':'待开奖')+'</td><td>'+(x.actual?x.frontHits+'/'+x.backHits:'—')+'</td></tr>').join('')+'</table>':'<p class="small">尚无封存记录。</p>';const cutoff=Number(rows.at(-1)?.issue||0);const upcoming=a.filter(x=>!x.actual&&Number(x.issue)>cutoff).sort((x,y)=>Number(y.issue)-Number(x.issue))[0];if(upcoming){const lines=upcoming.lines||[{front:upcoming.front,back:upcoming.back}];const autoLabel=upcoming.autoGenerated?'云端自动生成并封存':'已存在的封存预测（保留原号码）';$('autoPredictionDisplay').innerHTML='<div class="notice" style="border-left-color:#9dd8b6"><b>'+autoLabel+' · 第 '+upcoming.issue+' 期</b><p class="small">模型 '+(upcoming.version||upcoming.model)+' · 近'+upcoming.window+'期 · 历史截止 '+upcoming.historyCutoff+' · '+(upcoming.createdAt?new Date(upcoming.createdAt).toLocaleString():'封存时间未记录')+'</p>'+lines.map((p,i)=>'<div><b>第 '+(i+1)+' 注</b><div class="small">前区</div><div class="balls">'+p.front.map(n=>'<span class="ball">'+pad(n)+'</span>').join('')+'</div><div class="small">后区</div><div class="balls">'+p.back.map(n=>'<span class="ball back">'+pad(n)+'</span>').join('')+'</div></div>').join('')+'</div>'}else{$('autoPredictionDisplay').innerHTML='<p class="small">云端自动预测：尚未同步到下一期封存记录。请登录后点击「立即同步云端记录」。</p>'}}
+function parseNums(s,count,max){const a=s.trim().split(/[\s,，、]+/).filter(Boolean).map(Number);if(a.length!==count||a.some(n=>!Number.isInteger(n)||n<1||n>max)||new Set(a).size!==count)throw Error('号码数量、范围或重复号码不正确');return a.sort((x,y)=>x-y)}
+async function load(){try{const r=await fetch('../history.json',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const data=await r.json();const valid=data.filter(d=>/^\d+$/.test(String(d.issue))&&Array.isArray(d.front)&&Array.isArray(d.back)&&d.front.length===5&&d.back.length===2&&new Set(d.front).size===5&&new Set(d.back).size===2&&d.front.every(n=>Number.isInteger(n)&&n>=1&&n<=35)&&d.back.every(n=>Number.isInteger(n)&&n>=1&&n<=12));const ids=new Set();rows=valid.filter(d=>{if(ids.has(String(d.issue)))return false;ids.add(String(d.issue));return true}).sort((a,b)=>Number(a.issue)-Number(b.issue));$('dataStatus').textContent='有效记录 '+rows.length+' 期；最新 '+rows.at(-1)?.issue+' 期；最早 '+rows[0]?.issue+' 期。数据源：'+(rows.at(-1)?.source||'未注明')+'。已按期号升序、去重并校验号码范围。'}catch(e){$('dataStatus').textContent='历史数据载入失败：'+e.message}}
+function backtest(){
+const n=Number($('testN').value),w=Number($('window').value),mode=$('model').value,reps=50;
+if(rows.length<=w)throw Error('有效历史数据不足以覆盖所选窗口');
+const start=Math.max(w,rows.length-n),diffs=[],tot={mf:0,mb:0,mz:0,rf:0,rb:0,rz:0},binsF=[0,0,0,0,0,0],binsB=[0,0,0];
+for(let i=start;i<rows.length;i++){const prior=rows.slice(0,i),actual=rows[i];let mf=0,mb=0,mz=0,rf=0,rb=0,rz=0;const lf=[0,0,0,0,0,0],lb=[0,0,0];
+for(let r=0;r<reps;r++){const seed=hashSeed(actual.issue+'|rep'+r+'|paired-v52'),pm=pick(prior,mode,w,seed),pr=pick(prior,'uniform',w,seed),hmf=hits(pm.front,actual.front),hmb=hits(pm.back,actual.back),hrf=hits(pr.front,actual.front),hrb=hits(pr.back,actual.back);mf+=hmf;mb+=hmb;mz+=hmf===0&&hmb===0?1:0;rf+=hrf;rb+=hrb;rz+=hrf===0&&hrb===0?1:0;lf[hmf]++;lb[hmb]++;}
+mf/=reps;mb/=reps;mz/=reps;rf/=reps;rb/=reps;rz/=reps;tot.mf+=mf;tot.mb+=mb;tot.mz+=mz;tot.rf+=rf;tot.rb+=rb;tot.rz+=rz;lf.forEach((v,j)=>binsF[j]+=v);lb.forEach((v,j)=>binsB[j]+=v);diffs.push({f:mf-rf,b:mb-rb,t:mf+mb-rf-rb});}
+const draws=diffs.length,mean=a=>a.reduce((s,x)=>s+x,0)/a.length,ci=a=>{const m=mean(a),sd=Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/Math.max(1,a.length-1));return [m-1.96*sd/Math.sqrt(a.length),m+1.96*sd/Math.sqrt(a.length)]},fmt=x=>(x>=0?'+':'')+x.toFixed(3),df=diffs.map(x=>x.f),db=diffs.map(x=>x.b),dt=diffs.map(x=>x.t),fc=ci(df),bc=ci(db),tc=ci(dt),rf=tot.rf/draws,rb=tot.rb/draws,mf=tot.mf/draws,mb=tot.mb/draws,zero=chooseNoHit(35,5)*chooseNoHit(12,2);
+$('report').innerHTML='<div class="stats"><div class="stat"><span class="small">历史测试期数</span><strong>'+draws+'</strong><span class="small">每期 '+reps+' 次抽样</span></div><div class="stat"><span class="small">模型前区均命中</span><strong>'+mf.toFixed(3)+'</strong><span class="small">随机对照 '+rf.toFixed(3)+'</span></div><div class="stat"><span class="small">模型后区均命中</span><strong>'+mb.toFixed(3)+'</strong><span class="small">随机对照 '+rb.toFixed(3)+'</span></div><div class="stat"><span class="small">模型全零率</span><strong>'+(tot.mz/draws*100).toFixed(1)+'%</strong><span class="small">随机 '+(tot.rz/draws*100).toFixed(1)+'%</span></div></div><h3>模型减随机的配对差值（95%区间）</h3><div class="scroll"><table><tr><th>指标</th><th>差值</th><th>95%区间</th><th>判断</th></tr><tr><td>前区均命中</td><td>'+fmt(mean(df))+'</td><td>['+fmt(fc[0])+', '+fmt(fc[1])+']</td><td>'+(fc[0]>0?'区间高于0':'未证明高于0')+'</td></tr><tr><td>后区均命中</td><td>'+fmt(mean(db))+'</td><td>['+fmt(bc[0])+', '+fmt(bc[1])+']</td><td>'+(bc[0]>0?'区间高于0':'未证明高于0')+'</td></tr><tr><td>总命中</td><td>'+fmt(mean(dt))+'</td><td>['+fmt(tc[0])+', '+fmt(tc[1])+']</td><td>'+(tc[0]>0?'区间高于0':'未证明高于0')+'</td></tr></table></div><div class="notice">'+(fc[0]>0&&bc[0]>0&&tc[0]>0?'本历史样本的配对区间均高于0，但仍需独立未来样本确认。':'当前回测没有足够证据证明模型优于随机对照。不要把点估计较高当作预测优势。')+'</div><p class="small">每期开奖期先固定历史训练窗口，再对同一期真实号码重复生成 '+reps+' 注模型候选与 '+reps+' 注随机对照；先计算每期平均，再按开奖期数计算配对95%近似区间，避免把同一期重复抽样错误当成独立开奖。随机种子可复现。随机全零率理论约 '+(zero*100).toFixed(1)+'%。这是探索性区间，未校正多模型/多窗口检验。</p><p class="small">模型命中分布（'+(draws*reps)+'注抽样）：前区 '+binsF.map((v,i)=>i+':'+v).join('、')+'；后区 '+binsB.map((v,i)=>i+':'+v).join('、')+'。</p>'
+}
+$('run').onclick=()=>{try{backtest()}catch(e){$('report').textContent=e.message}};
+$('predict').onclick=()=>{try{const issue=$('issue').value.trim();if(!/^\d{5}$/.test(issue))throw Error('请输入5位目标期号');const last=Number(rows.at(-1)?.issue||0);if(Number(issue)<=last)throw Error('目标期号必须晚于历史最新期号 '+last);const a=ledger();if(a.some(x=>x.issue===issue))throw Error('该期号已经封存，不能重复生成或覆盖');const w=Number($('pickWindow').value),model=$('pickModel').value,count=Number($('ticketCount').value),seed=issue+'|'+model+'|'+w+'|FINAL11|portfolio',lines=makePortfolio(rows,model,w,seed,count);if(lines.length!==count)throw Error('组合生成失败，请重试');const rec={issue,model,window:w,front:lines[0].front,back:lines[0].back,lines,createdAt:new Date().toISOString(),historyCutoff:String(rows.at(-1).issue),version:'FINAL-2.0',actual:null};a.push(rec);saveLedger(a);$('prediction').innerHTML='<b>第 '+issue+' 期 · '+count+'注已封存</b>'+lines.map((p,i)=>'<div class="notice"><b>第 '+(i+1)+' 注</b><div class="small">前区</div><div class="balls">'+p.front.map(n=>'<span class="ball">'+pad(n)+'</span>').join('')+'</div><div class="small">后区</div><div class="balls">'+p.back.map(n=>'<span class="ball back">'+pad(n)+'</span>').join('')+'</div></div>').join('')+'<p class="small">数据截止 '+rec.historyCutoff+' 期；封存时间 '+new Date(rec.createdAt).toLocaleString()+'。已通过组合差异度筛选，降低多注间重复号码。请注意：分散组合不改变单注中奖概率，也不保证提高整体中奖率。</p>'}catch(e){$('prediction').textContent=e.message}};
+$('verify').onclick=()=>{try{const issue=$('resultIssue').value.trim(),f=parseNums($('actualFront').value,5,35),b=parseNums($('actualBack').value,2,12),a=ledger(),i=a.findIndex(x=>x.issue===issue);if(i<0)throw Error('没有找到该期号的封存预测，不能补录为模型预测');if(a[i].actual)throw Error('该期号已经核对，原始结果不能覆盖');a[i].actual={front:f,back:b,enteredAt:new Date().toISOString()};const lines=a[i].lines||[{front:a[i].front,back:a[i].back}];a[i].lineResults=lines.map((p,j)=>({line:j+1,frontHits:hits(p.front,f),backHits:hits(p.back,b)}));a[i].frontHits=a[i].lineResults.reduce((m,x)=>Math.max(m,x.frontHits),0);a[i].backHits=a[i].lineResults.reduce((m,x)=>Math.max(m,x.backHits),0);saveLedger(a);$('verifyResult').textContent='核对完成：'+a[i].lineResults.map(x=>'第'+x.line+'注 '+x.frontHits+'+'+x.backHits).join('；')+'。'}catch(e){$('verifyResult').textContent=e.message}};
+$('export').onclick=()=>{const blob=new Blob([JSON.stringify({version:'FINAL-2.0',exportedAt:new Date().toISOString(),records:ledger()},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='dlt-final-1.4-ledger.json';a.click();URL.revokeObjectURL(url)};
+$('importFile').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;const obj=JSON.parse(await file.text()),incoming=Array.isArray(obj)?obj:obj.records;if(!Array.isArray(incoming))throw Error('文件格式不正确');const current=ledger(),map=new Map(current.map(x=>[x.issue,x]));for(const x of incoming){if(!/^\d{5}$/.test(String(x.issue))||!Array.isArray(x.front)||!Array.isArray(x.back))continue;if(!map.has(x.issue))map.set(x.issue,x)}saveLedger([...map.values()]);$('ledgerStatus').textContent='导入完成；只添加本机不存在的期号，没有覆盖已有记录。'}catch(err){$('ledgerStatus').textContent='导入失败：'+err.message}};
+$('cloudLoginBtn').onclick=()=>loginCloud().catch(e=>cloudMessage('登录/同步失败：'+(e.message||e)));
+$('cloudSyncBtn').onclick=()=>{if(!cloudReady){initCloud();return}syncLedgerCloud().catch(e=>cloudMessage('同步失败：'+(e.message||e)))};
+$('cloudLogoutBtn').onclick=async()=>{try{if(cloudClient)await cloudClient.auth.signOut();cloudReady=false;cloudUser=null;cloudMessage('已退出本页登录；本机封存记录仍保留。')}catch(e){cloudMessage('退出失败：'+e.message)}};
+load().then(()=>{renderLedger();initCloud();startDrawMonitor()});
+</script></body></html>
