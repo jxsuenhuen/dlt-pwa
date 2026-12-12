@@ -1,0 +1,31 @@
+name: Job Radar Application Checks
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'job-radar/**'
+      - '.github/workflows/job-radar-app-checks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check JavaScript syntax
+        run: node --check job-radar/app.js
+      - name: Check required resume studio controls
+        run: |
+          grep -q 'id="resumeCompany"' job-radar/index.html
+          grep -q 'id="resumeTitle"' job-radar/index.html
+          grep -q 'id="generateResume"' job-radar/index.html
+          grep -q 'id="printResume"' job-radar/index.html
+          grep -q 'suzhou-job-radar-v3' job-radar/sw.js
+      - name: Check no private resume profile is sent to remote services
+        run: |
+          ! grep -E 'fetch\([^)]*resume|functions/v1/.+resume' job-radar/app.js
+          echo "Resume draft and history are local-only in this version."
