@@ -6,6 +6,8 @@ on:
   schedule:
     # UTC: Beijing 22:37, 23:37 and next morning 08:37; delayed results can retry.
     - cron: '37 14,15,0 * * *'
+    # Tue/Thu/Sun Beijing draw-night monitoring window: every 15 minutes, 21:00-00:45.
+    - cron: '*/15 13-16 * * 0,2,4'
 permissions:
   contents: read
 concurrency:
@@ -72,7 +74,8 @@ jobs:
           cp data/latest.json _site/data/
           cp research/v4-ledger.html _site/research/
           cp research/v5-lab.html _site/research/
-          cp research/final.html research/final-1.4.html _site/research/
+          cp research/final.html research/final-1.4.html research/final-1.5.html _site/research/
+          test -s _site/research/final-1.5.html
           test -s _site/research/final-1.4.html
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
