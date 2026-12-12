@@ -21,3 +21,6 @@ create policy "Insert own prediction ledger" on public.dlt_prediction_records
 drop policy if exists "Update own prediction ledger" on public.dlt_prediction_records;
 create policy "Update own prediction ledger" on public.dlt_prediction_records
  for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Allow the server-side GitHub Actions reconciler to read and update sealed records.
+GRANT SELECT, UPDATE ON public.dlt_prediction_records TO service_role;
