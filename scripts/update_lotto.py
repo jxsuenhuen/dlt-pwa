@@ -109,18 +109,18 @@ def fallback_records(baseline):
     # Require a shared baseline and agreement for every issue accepted.
     # A lagging mirror must not block a valid shared newer draw; unshared rows
     # are ignored until both independent publishers contain the same issue.
-    if baseline not in left or baseline not in right:
-        raise ValueError('Third-party mirrors lack the existing history baseline')
-    common = (set(left) & set(right)) | {baseline}
+    # Mirrors may lag the repository baseline. Compare only issues both
+    # currently publish; never require either mirror to contain the newest
+    # already-archived issue, and never roll history backward.
+    common = set(left) & set(right)
     agreed = {}
     for issue in sorted(common):
-        if issue < baseline:
+        if issue <= baseline:
             continue
         if left[issue] != right[issue]:
             raise ValueError(f'Third-party mirrors disagree on issue {issue}')
         agreed[issue] = {**left[issue], 'source': '第三方数据交叉核对（非官方）'}
-    if not agreed:
-        raise ValueError('No mutually verified new records; retaining existing history')
+    # Empty means no new shared rows yet; preserve the existing history.
     return agreed
 
 
@@ -154,6 +154,8 @@ def main():
     except Exception as exc:
         print(f'Official API unavailable or invalid: {exc}; checking two third-party mirrors')
         received = fallback_records(baseline)
+        if not received:
+            print('Both mirrors are behind or have no shared new draw; retaining validated repository history')
     # Preserve archived records; official API replaces matching issues, including dates.
     merged.update(received)
     ordered = sorted(merged.values(), key=lambda row: row['issue'], reverse=True)
