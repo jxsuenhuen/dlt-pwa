@@ -30,3 +30,4 @@ jobs:
           export JOB_RADAR_INGEST_SECRET="$(printf '%s' "$SUPABASE_ACCESS_TOKEN:job-radar-ingest-v1" | sha256sum | cut -d' ' -f1)"
           python job-radar/collector/collect_alfalaval.py || echo 'Alfa Laval source unavailable'
           python job-radar/collector/collect_workday.py
+          python job-radar/collector/collect_smartrecruiters.py
