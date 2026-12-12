@@ -2,8 +2,8 @@
 import hashlib,re
 from bs4 import BeautifulSoup
 from collect_alfalaval import SESSION,SUPABASE_URL,ANON_KEY,INGEST_SECRET
-def ingest(company,title,url,desc,req,tags):
-    job=dict(company=company,title=title,location="苏州",salary="",category="订单管理/处理",tags=tags,description=desc[:4500],requirements=req[:4500],published_at=None,source_url=url,apply_url=url,source_name=company+" 官方招聘",status="active",is_verified=True,content_hash=hashlib.sha256((company+"|"+title+"|"+url).encode()).hexdigest())
+def ingest(company,title,url,desc,req,tags,date=None,location="苏州"):
+    job=dict(company=company,title=title,location=location,salary="",category="订单管理/处理",tags=tags,description=desc[:4500],requirements=req[:4500],published_at=date,source_url=url,apply_url=url,source_name=company+" 官方招聘",status="active",is_verified=True,content_hash=hashlib.sha256((company+"|"+title+"|"+url).encode()).hexdigest())
     r=SESSION.post(SUPABASE_URL+"/functions/v1/ingest-job",headers={"apikey":ANON_KEY,"x-job-radar-ingest-secret":INGEST_SECRET},json=job,timeout=30)
     r.raise_for_status()
     print("Ingested",company,title,flush=True)
@@ -29,7 +29,16 @@ def liya():
         email=any("hr@liya.solutions" in a.get("href","").lower() for a in s.find_all("a",href=True)) or "hr@liya.solutions" in t.lower()
         if not re.search(r"\bApply\b",section,re.I) or not email: print("Liya missing application evidence",title,flush=True); continue
         ingest("Liya Solutions（加拿大）",title,url,section,"详见官网；要求英语口语及书面沟通。",["小众外企","采购贸易","企业官方招聘"])
+def datwyler():
+    url="https://careers.datwyler.com/job/Wuxi-Customer-Service-Representative-JS/1460850733/"
+    r=SESSION.get(url,timeout=30);r.raise_for_status()
+    soup=BeautifulSoup(r.text,"html.parser")
+    t=soup.get_text(" ",strip=True)
+    if not all(re.search(re.escape(x),t,re.I) for x in ["Suzhou","Senior Specialist - Customer Service & Inside Sales","Apply now","order fulfilment"]): 
+        print("Datwyler listing not verified",flush=True);return
+    if re.search(r"job is no longer available|position has been filled",t,re.I): return
+    ingest("Datwyler（瑞士）","Senior Specialist - Customer Service & Inside Sales",url,t.split("Senior Specialist - Customer Service & Inside Sales",1)[-1],"详见官网",["欧洲细分行业外企","企业官方招聘"],"2026-11-26","苏州 / 无锡 / 上海（官网列示）")
 if __name__=="__main__":
-    for fn in [speedgoat,liya]:
+    for fn in [speedgoat,liya,datwyler]:
         try: fn()
         except Exception as e: print(fn.__name__,str(e),flush=True)
