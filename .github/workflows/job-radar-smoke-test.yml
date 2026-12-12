@@ -40,6 +40,7 @@ jobs:
           python - <<'PY'
           import json
           rows=json.load(open('/tmp/active-jobs.json'))
+          print('Public verified jobs:', json.dumps(rows, ensure_ascii=False)[:3000])
           matches=[r for r in rows if 'Order Support' in r.get('title','') and 'Alfa Laval' in r.get('source_url','')]
           assert matches, 'Expected verified Alfa Laval Order Support role is not publicly visible'
           print('Verified active role is publicly visible:', matches[0]['title'], matches[0]['location'])
