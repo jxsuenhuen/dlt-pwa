@@ -1,15 +1,10 @@
 #!/usr/bin/env python3
-"""Server-side official draw reconciliation for every user's sealed predictions.
-
-Requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in the CI secret store.
-Only the official Sporttery API is accepted; there is deliberately no mirror fallback.
-"""
+"""Reconcile sealed predictions using official draws; mirror data is pending only."""
 import json
 import os
 import re
 import sys
 import time
-import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import date, datetime
@@ -19,7 +14,16 @@ OFFICIAL_API = (
     "https://webapi.sporttery.cn/gateway/lottery/getHistoryPageListV1.qry"
     "?gameNo=85&provinceId=0&pageSize=100&isVerify=1&pageNo=1"
 )
+MIRRORS = (
+    "https://raw.githubusercontent.com/yangxb919/lottery-data/main/data/dlt.json",
+    "https://raw.githubusercontent.com/gudaoxuri/lottery_history/main/data/dlt.json",
+)
 TABLE = "dlt_prediction_records"
+TZ = ZoneInfo("Asia/Shanghai")
+
+
+def now():
+    return datetime.now(TZ).isoformat()
 
 
 def request_json(url, headers=None, method="GET", payload=None):
@@ -30,12 +34,31 @@ def request_json(url, headers=None, method="GET", payload=None):
         return json.loads(body) if body else None
 
 
+def validate_draw(issue, draw_date, front, back, source):
+    issue = str(issue)
+    if re.fullmatch(r"20\d{5}", issue):
+        issue = issue[2:]
+    if not re.fullmatch(r"\d{5}", issue):
+        raise ValueError(f"Invalid issue: {issue}")
+    d = date.fromisoformat(str(draw_date)[:10])
+    today = datetime.now(TZ).date()
+    if d > today or d.year != 2000 + int(issue[:2]):
+        raise ValueError(f"Implausible draw date for {issue}: {d}")
+    if (not isinstance(front, list) or len(front) != 5
+            or any(type(n) is not int or not 1 <= n <= 35 for n in front)
+            or len(set(front)) != 5):
+        raise ValueError(f"Invalid front numbers for {issue}")
+    if (not isinstance(back, list) or len(back) != 2
+            or any(type(n) is not int or not 1 <= n <= 12 for n in back)
+            or len(set(back)) != 2):
+        raise ValueError(f"Invalid back numbers for {issue}")
+    return {"issue": issue, "date": d.isoformat(),
+            "front": sorted(front), "back": sorted(back), "source": source}
+
+
 def fetch_official_draws():
-    headers = {
-        "User-Agent": "Mozilla/5.0 dlt-pwa-official-reconciler/1.0",
-        "Accept": "application/json",
-        "Referer": "https://www.sporttery.cn/",
-    }
+    headers = {"User-Agent": "Mozilla/5.0 dlt-pwa-auto-register/2.0",
+               "Accept": "application/json", "Referer": "https://www.sporttery.cn/"}
     last_error = None
     for attempt in range(3):
         try:
@@ -43,37 +66,19 @@ def fetch_official_draws():
             value = payload.get("value") if isinstance(payload, dict) else None
             rows = value.get("list") if isinstance(value, dict) else None
             if not isinstance(rows, list) or not rows:
-                raise ValueError("Official API returned an empty or unexpected result")
-            today = datetime.now(ZoneInfo("Asia/Shanghai")).date()
+                raise ValueError("Official API returned no draw list")
             draws = {}
             for item in rows:
-                raw_issue = str(item.get("lotteryDrawNum", ""))
-                issue = raw_issue[2:] if re.fullmatch(r"20\d{5}", raw_issue) else raw_issue
-                if not re.fullmatch(r"\d{5}", issue):
-                    raise ValueError("Official API returned an invalid issue")
-                raw_date = str(item.get("lotteryDrawTime", ""))
-                if not re.match(r"^\d{4}-\d{2}-\d{2}(?:$|[ T])", raw_date):
-                    raise ValueError(f"Invalid official date for issue {issue}")
-                draw_date = date.fromisoformat(raw_date[:10])
-                if draw_date > today or draw_date.year != 2000 + int(issue[:2]):
-                    raise ValueError(f"Implausible official date for issue {issue}")
-                tokens = str(item.get("lotteryDrawResult", "")).split()
-                if len(tokens) != 7 or any(not t.isdigit() for t in tokens):
-                    raise ValueError(f"Invalid official numbers for issue {issue}")
-                nums = [int(t) for t in tokens]
-                front, back = nums[:5], nums[5:]
-                if (len(set(front)) != 5 or len(set(back)) != 2
-                        or any(n < 1 or n > 35 for n in front)
-                        or any(n < 1 or n > 12 for n in back)):
-                    raise ValueError(f"Out-of-range official numbers for issue {issue}")
-                draw = {
-                    "issue": issue, "date": draw_date.isoformat(),
-                    "front": sorted(front), "back": sorted(back),
-                    "source": "中国体彩接口",
-                }
-                if issue in draws and draws[issue] != draw:
-                    raise ValueError(f"Duplicate conflicting official issue {issue}")
-                draws[issue] = draw
+                nums = str(item.get("lotteryDrawResult", "")).split()
+                if len(nums) != 7 or any(not x.isdigit() for x in nums):
+                    raise ValueError("Official API returned malformed numbers")
+                n = list(map(int, nums))
+                row = validate_draw(item.get("lotteryDrawNum", ""),
+                                    item.get("lotteryDrawTime", ""),
+                                    n[:5], n[5:], "中国体育彩票官方接口")
+                if row["issue"] in draws and draws[row["issue"]] != row:
+                    raise ValueError("Conflicting duplicate official issue")
+                draws[row["issue"]] = row
             if not draws:
                 raise ValueError("No validated official draws")
             return draws
@@ -84,15 +89,81 @@ def fetch_official_draws():
     raise RuntimeError(f"Official source unavailable after retries: {last_error}")
 
 
-def hits(predicted, actual):
-    return len(set(predicted) & set(actual))
+def parse_mirror(raw, index):
+    if not isinstance(raw, list) or not raw:
+        raise ValueError("Mirror returned no records")
+    records = {}
+    for item in raw:
+        if index == 0:
+            row = validate_draw(item.get("issue"), item.get("date"),
+                                list(map(int, item.get("front", []))),
+                                list(map(int, item.get("back", []))),
+                                "第三方交叉核对（待官方确认）")
+        else:
+            row = validate_draw(item.get("issueNumber"), item.get("drawDate"),
+                                list(map(int, item.get("frontBalls", []))),
+                                list(map(int, item.get("backBalls", []))),
+                                "第三方交叉核对（待官方确认）")
+        if row["issue"] in records and records[row["issue"]] != row:
+            raise ValueError(f"Duplicate conflicting mirror issue {row['issue']}")
+        records[row["issue"]] = row
+    return records
 
 
-def reconcile_record(record, draw):
-    if not isinstance(record, dict):
-        raise ValueError("Stored prediction record is not an object")
-    if record.get("actual"):
-        return None
+def fetch_cross_checked_mirrors():
+    datasets = []
+    for index, url in enumerate(MIRRORS):
+        raw = request_json(url, {"User-Agent": "dlt-pwa-auto-register/2.0",
+                                 "Accept": "application/json"})
+        datasets.append(parse_mirror(raw, index))
+    left, right = datasets
+    if max(left) != max(right):
+        raise ValueError("Mirrors disagree on newest issue")
+    common = set(left) & set(right)
+    agreed = {}
+    for issue in common:
+        a, b = left[issue], right[issue]
+        if (a["date"], a["front"], a["back"]) != (b["date"], b["front"], b["back"]):
+            raise ValueError(f"Third-party mirrors disagree on issue {issue}")
+        agreed[issue] = a
+    if not agreed:
+        raise ValueError("Mirrors have no common validated records")
+    return agreed
+
+
+def supabase_headers(key, prefer=None):
+    h = {"apikey": key, "Authorization": f"Bearer {key}",
+         "Content-Type": "application/json"}
+    if prefer:
+        h["Prefer"] = prefer
+    return h
+
+
+def fetch_rows(base, headers, issue):
+    all_rows, offset = [], 0
+    while True:
+        query = urllib.parse.urlencode({
+            "issue": f"eq.{issue}", "select": "user_id,issue,record",
+            "limit": "1000", "offset": str(offset),
+        })
+        rows = request_json(f"{base}/rest/v1/{TABLE}?{query}", headers)
+        if not isinstance(rows, list):
+            raise RuntimeError(f"Unexpected Supabase response for {issue}")
+        all_rows.extend(rows)
+        if len(rows) < 1000:
+            return all_rows
+        offset += len(rows)
+
+
+def patch_record(base, headers, user_id, issue, record):
+    filters = urllib.parse.urlencode({"user_id": f"eq.{user_id}", "issue": f"eq.{issue}"})
+    request_json(f"{base}/rest/v1/{TABLE}?{filters}",
+                 {**headers, "Prefer": "return=minimal"},
+                 method="PATCH",
+                 payload={"record": record, "updated_at": now()})
+
+
+def line_results(record, draw):
     lines = record.get("lines")
     if not isinstance(lines, list) or not lines:
         lines = [{"front": record.get("front"), "back": record.get("back")}]
@@ -102,86 +173,100 @@ def reconcile_record(record, draw):
         if (not isinstance(front, list) or len(front) != 5
                 or not isinstance(back, list) or len(back) != 2):
             raise ValueError(f"Stored prediction line {index} is malformed")
-        results.append({
-            "line": index,
-            "frontHits": hits(front, draw["front"]),
-            "backHits": hits(back, draw["back"]),
-        })
+        results.append({"line": index,
+                        "frontHits": len(set(front) & set(draw["front"])),
+                        "backHits": len(set(back) & set(draw["back"]))})
+    return results
+
+
+def apply_official(record, draw):
+    if not isinstance(record, dict):
+        raise ValueError("Stored prediction record is not an object")
+    if record.get("actual"):
+        return None
+    results = line_results(record, draw)
     updated = dict(record)
+    pending = updated.get("pendingActual")
+    if pending:
+        same = (pending.get("date") == draw["date"]
+                and pending.get("front") == draw["front"]
+                and pending.get("back") == draw["back"])
+        updated["pendingVerification"] = {
+            "status": "confirmed" if same else "official_mismatch",
+            "checkedAt": now(),
+            "mirrorSource": pending.get("source"),
+        }
     updated["actual"] = {
         "front": draw["front"], "back": draw["back"],
-        "enteredAt": datetime.now(ZoneInfo("Asia/Shanghai")).isoformat(),
-        "source": "中国体育彩票官方接口",
+        "enteredAt": now(), "source": "中国体育彩票官方接口",
         "drawDate": draw["date"],
     }
     updated["lineResults"] = results
     updated["frontHits"] = max(x["frontHits"] for x in results)
     updated["backHits"] = max(x["backHits"] for x in results)
     updated["autoRegistered"] = True
-    updated["autoRegisteredAt"] = datetime.now(ZoneInfo("Asia/Shanghai")).isoformat()
+    updated["autoRegisteredAt"] = now()
+    updated.pop("pendingActual", None)
     return updated
 
 
-def supabase_headers(service_key, prefer=None):
-    headers = {
-        "apikey": service_key,
-        "Authorization": f"Bearer {service_key}",
-        "Content-Type": "application/json",
+def apply_mirror_pending(record, draw):
+    if not isinstance(record, dict):
+        raise ValueError("Stored prediction record is not an object")
+    if record.get("actual"):
+        return None
+    updated = dict(record)
+    pending = {"front": draw["front"], "back": draw["back"],
+               "date": draw["date"], "source": draw["source"],
+               "observedAt": now()}
+    if updated.get("pendingActual") == pending:
+        return None
+    updated["pendingActual"] = pending
+    updated["pendingVerification"] = {
+        "status": "awaiting_official_confirmation", "checkedAt": now(),
+        "note": "第三方双源一致，仅暂存；不作为正式开奖结果或命中统计依据。",
     }
-    if prefer:
-        headers["Prefer"] = prefer
-    return headers
+    return updated
 
 
-def reconcile_supabase(draws):
+def reconcile(draws, official):
     base = os.environ["SUPABASE_URL"].rstrip("/")
-    service_key = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
-    if not base.startswith("https://") or not service_key:
-        raise RuntimeError("Supabase URL or service role key is missing")
-    headers = supabase_headers(service_key)
-    updated_count = 0
-    skipped_count = 0
+    key = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
+    if not base.startswith("https://") or not key or key.startswith("$"):
+        raise RuntimeError("SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY missing or invalid")
+    headers = supabase_headers(key)
+    updated, pending, skipped = 0, 0, 0
     for issue, draw in sorted(draws.items()):
-        query = urllib.parse.urlencode({
-            "issue": f"eq.{issue}",
-            "select": "user_id,issue,record",
-            "limit": "1000",
-        })
-        url = f"{base}/rest/v1/{TABLE}?{query}"
-        rows = request_json(url, headers)
-        if not isinstance(rows, list):
-            raise RuntimeError(f"Unexpected Supabase response for {issue}")
-        for row in rows:
+        for row in fetch_rows(base, headers, issue):
             record = row.get("record")
-            updated = reconcile_record(record, draw)
-            if updated is None:
-                skipped_count += 1
+            new_record = (apply_official(record, draw) if official
+                          else apply_mirror_pending(record, draw))
+            if new_record is None:
+                skipped += 1
                 continue
             user_id = row.get("user_id")
             if not user_id:
-                raise RuntimeError(f"Missing owner for sealed issue {issue}")
-            filters = urllib.parse.urlencode({
-                "user_id": f"eq.{user_id}",
-                "issue": f"eq.{issue}",
-            })
-            patch_url = f"{base}/rest/v1/{TABLE}?{filters}"
-            request_json(
-                patch_url,
-                {**headers, "Prefer": "return=minimal"},
-                method="PATCH",
-                payload={"record": updated, "updated_at": datetime.now(ZoneInfo("Asia/Shanghai")).isoformat()},
-            )
-            updated_count += 1
-            print(f"Registered official draw issue={issue} for one sealed user record")
-    print(f"Reconciliation complete: updated={updated_count}, already_registered={skipped_count}")
-    return updated_count
+                raise RuntimeError(f"Missing user_id for issue {issue}")
+            patch_record(base, headers, user_id, issue, new_record)
+            if official:
+                updated += 1
+            else:
+                pending += 1
+    print(f"Reconciliation complete: official_registered={updated}, "
+          f"mirror_pending={pending}, unchanged={skipped}")
 
 
 def main():
-    draws = fetch_official_draws()
-    print(f"Validated {len(draws)} official draw records; newest issue={max(draws)}")
-    updated = reconcile_supabase(draws)
-    print(f"SUCCESS: {updated} sealed prediction records updated from official source")
+    try:
+        draws = fetch_official_draws()
+        print(f"Validated official draws: {len(draws)}; newest={max(draws)}")
+        reconcile(draws, official=True)
+    except Exception as official_error:
+        print(f"Official API unavailable/invalid: {official_error}")
+        mirrors = fetch_cross_checked_mirrors()
+        print(f"Cross-checked mirror draws: {len(mirrors)}; newest={max(mirrors)}")
+        reconcile(mirrors, official=False)
+        print("NOTICE: mirror data was saved as pending only; no official result was asserted.")
 
 
 if __name__ == "__main__":
