@@ -1,5 +1,7 @@
 name: 24x7 Draw Auto Registration
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: '*/15 * * * *'
