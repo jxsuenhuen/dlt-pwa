@@ -35,3 +35,12 @@ jobs:
             test "$code" = "200" || { cat /tmp/fn.txt; echo "$fn OPTIONS status=$code"; exit 1; }
           done
           echo "Database REST and all three Edge Function CORS preflights passed."
+          jobs_code=$(curl -sS -o /tmp/active-jobs.json -w '%{http_code}' "$SUPABASE_URL/rest/v1/job_radar_jobs?select=company,title,location,source_url&status=eq.active&is_verified=eq.true" -H "apikey: $SUPABASE_ANON_KEY")
+          test "$jobs_code" = "200" || { cat /tmp/active-jobs.json; exit 1; }
+          python - <<'PY'
+          import json
+          rows=json.load(open('/tmp/active-jobs.json'))
+          matches=[r for r in rows if 'Order Support' in r.get('title','') and 'Alfa Laval' in r.get('source_url','')]
+          assert matches, 'Expected verified Alfa Laval Order Support role is not publicly visible'
+          print('Verified active role is publicly visible:', matches[0]['title'], matches[0]['location'])
+          PY
