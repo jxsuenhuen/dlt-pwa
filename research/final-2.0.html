@@ -169,9 +169,9 @@ async function autoCheckDraws(){
 function startDrawMonitor(){
  if(drawPollTimer)clearInterval(drawPollTimer);
  autoCheckDraws();
- drawPollTimer=setInterval(autoCheckDraws,120000);
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')autoCheckDraws()});
- window.addEventListener('online',autoCheckDraws);
+ drawPollTimer=setInterval(async()=>{if(document.visibilityState!=='visible')return;await autoCheckDraws();if(cloudReady){try{await syncLedgerCloud()}catch(e){cloudMessage('后台记录已检查，但云端刷新暂不可用：'+(e.message||e))}}},120000);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){autoCheckDraws();if(cloudReady)syncLedgerCloud().catch(e=>cloudMessage('云端刷新失败：'+(e.message||e)))}});
+ window.addEventListener('online',()=>{autoCheckDraws();if(cloudReady)syncLedgerCloud().catch(e=>cloudMessage('云端刷新失败：'+(e.message||e)))});
 }
 
 function ledger(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return []}}
