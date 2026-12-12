@@ -15,7 +15,7 @@ Deno.serve(async (req) => {
     const { data: job, error: jobErr } = await client.from("job_radar_jobs").select("*").eq("id", job_id).eq("status", "active").eq("is_verified", true).single();
     if (jobErr || !job) throw new Error("Job is not verified and active");
     webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT")!, Deno.env.get("VAPID_PUBLIC_KEY")!, Deno.env.get("VAPID_PRIVATE_KEY")!);
-    const { data: subs, error: subErr } = await client.from("job_radar_push_subscriptions").select("id,subscription");
+    const { data: subs, error: subErr } = await client.from("job_radar_push_subscriptions").select("id,subscription,failure_count");
     if (subErr) throw subErr;
     let sent = 0;
     for (const row of subs ?? []) {
