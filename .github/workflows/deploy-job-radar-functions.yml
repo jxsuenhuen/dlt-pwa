@@ -7,7 +7,7 @@ on:
       - 'job-radar/supabase/**'
       - '.github/workflows/deploy-job-radar-functions.yml'
 permissions:
-  contents: read
+  contents: write
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -19,7 +19,7 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 2.67.1
-      - name: Deploy Edge Functions to the independent Job Radar project
+      - name: Deploy Edge Functions
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
@@ -27,3 +27,43 @@ jobs:
           supabase functions deploy subscribe --project-ref jqyphhdbzrnmjftaqfws --use-api --yes
           supabase functions deploy send-push --project-ref jqyphhdbzrnmjftaqfws --use-api --yes
           supabase functions deploy ingest-job --project-ref jqyphhdbzrnmjftaqfws --use-api --yes
+      - name: Generate VAPID keys and server secrets
+        id: keys
+        shell: bash
+        run: |
+          node <<'NODE' >> "$GITHUB_OUTPUT"
+          const { generateKeyPairSync, randomBytes } = require('crypto');
+          const { publicKey, privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1', publicKeyEncoding: { format: 'jwk' }, privateKeyEncoding: { format: 'jwk' } });
+          const b64 = v => Buffer.from(v, 'base64url');
+          const pub = Buffer.concat([Buffer.from([4]), b64(publicKey.x), b64(publicKey.y)]).toString('base64url');
+          console.log('public_key=' + pub);
+          console.log('private_key=' + privateKey.d);
+          console.log('push_secret=' + randomBytes(32).toString('base64url'));
+          console.log('ingest_secret=' + randomBytes(32).toString('base64url'));
+          NODE
+      - name: Store private keys only in Supabase Edge Function secrets
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          VAPID_PUBLIC_KEY: ${{ steps.keys.outputs.public_key }}
+          VAPID_PRIVATE_KEY: ${{ steps.keys.outputs.private_key }}
+          PUSH_SECRET: ${{ steps.keys.outputs.push_secret }}
+          INGEST_SECRET: ${{ steps.keys.outputs.ingest_secret }}
+        run: |
+          supabase secrets set --project-ref jqyphhdbzrnmjftaqfws \
+            VAPID_SUBJECT=mailto:job-radar-admin@example.com \
+            VAPID_PUBLIC_KEY="$VAPID_PUBLIC_KEY" \
+            VAPID_PRIVATE_KEY="$VAPID_PRIVATE_KEY" \
+            JOB_RADAR_PUSH_SECRET="$PUSH_SECRET" \
+            JOB_RADAR_INGEST_SECRET="$INGEST_SECRET"
+      - name: Publish VAPID public key to PWA config
+        uses: actions/github-script@v7
+        env:
+          VAPID_PUBLIC_KEY: ${{ steps.keys.outputs.public_key }}
+        with:
+          script: |
+            const path = 'job-radar/config.js';
+            const { data: file } = await github.rest.repos.getContent({ owner: context.repo.owner, repo: context.repo.repo, path, ref: context.sha });
+            const oldText = Buffer.from(file.content, 'base64').toString('utf8');
+            const newText = oldText.replace(/vapidPublicKey: "[^"]*"/, 'vapidPublicKey: "' + process.env.VAPID_PUBLIC_KEY + '"');
+            if (newText === oldText) throw new Error('Could not find vapidPublicKey in config.js');
+            await github.rest.repos.createOrUpdateFileContents({ owner: context.repo.owner, repo: context.repo.repo, path, message: 'Set public VAPID key for Job Radar', content: Buffer.from(newText).toString('base64'), sha: file.sha, branch: context.ref.replace('refs/heads/', '') });
