@@ -106,18 +106,21 @@ def fallback_records(baseline):
             records[row['issue']] = row
         datasets.append(records)
     left, right = datasets
-    # Both sources must agree on the newest issue and every new issue.
-    if max(left) != max(right) or baseline not in left or baseline not in right:
-        raise ValueError('Third-party mirrors are out of sync or lack baseline')
+    # Require a shared baseline and agreement for every issue accepted.
+    # A lagging mirror must not block a valid shared newer draw; unshared rows
+    # are ignored until both independent publishers contain the same issue.
+    if baseline not in left or baseline not in right:
+        raise ValueError('Third-party mirrors lack the existing history baseline')
+    common = (set(left) & set(right)) | {baseline}
     agreed = {}
-    for issue in sorted(set(left) | set(right)):
+    for issue in sorted(common):
         if issue < baseline:
             continue
-        if issue not in left or issue not in right or left[issue] != right[issue]:
+        if left[issue] != right[issue]:
             raise ValueError(f'Third-party mirrors disagree on issue {issue}')
         agreed[issue] = {**left[issue], 'source': '第三方数据交叉核对（非官方）'}
     if not agreed:
-        raise ValueError('No mutually verified records')
+        raise ValueError('No mutually verified new records; retaining existing history')
     return agreed
 
 
