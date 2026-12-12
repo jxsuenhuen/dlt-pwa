@@ -24,6 +24,8 @@ jobs:
           grep -q 'id="resumeTitle"' job-radar/index.html
           grep -q 'id="generateResume"' job-radar/index.html
           grep -q 'id="printResume"' job-radar/index.html
+          grep -q 'data-tailor=' job-radar/app.js
+          grep -q 'printCoverLetter' job-radar/app.js
           grep -q 'suzhou-job-radar-v3' job-radar/sw.js
       - name: Check no private resume profile is sent to remote services
         run: |
