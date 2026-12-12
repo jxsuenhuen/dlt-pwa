@@ -5,29 +5,33 @@ async function enablePush(){try{const standalone=window.matchMedia("(display-mod
 /* Private resume studio: personal resume content is entered by the user and stored only on this device. */
 const resumeProfile=()=>localStorage.getItem("jr_resume_source")||"";
 function matchResume(){
- const company=$("#resumeCompany").value.trim(),title=$("#resumeTitle").value.trim(),desc=$("#resumeDescription").value.trim(),lang=$("#resumeLanguage").value,style=$("#resumeStyle").value;
- if(!company||!title||!desc){alert("请填写目标公司、岗位名称，并粘贴岗位职责或任职要求。");return}
- const text=(title+" "+desc).toLowerCase();
- const terms=[["order","订单","客户订单"],["order","delivery","交付跟踪"],["production","排产","生产协调"],["shipment","shipping","发运"],["oracle","oracle","Oracle"],["sap","sap","SAP"],["finance","财务","财务协同"],["customer","客户","客户沟通"],["inventory","库存","库存管理"],["return","退货","异常及退货处理"],["excel","excel","Excel 报表"]];
- const chosen=terms.filter(x=>x.slice(0,2).some(k=>text.includes(k))).map(x=>x[2]);
- const zhSkills=[...new Set([...chosen,...resumeProfile.skillsZh.filter(s=>/订单|交期|跟踪|协调|Oracle|SAP|库存|异常/.test(s))])].slice(0,10);
- const enSkills=[...new Set([...chosen,...resumeProfile.skillsEn.filter(s=>/order|delivery|tracking|coordination|Oracle|SAP|inventory|exception/i.test(s))])].slice(0,10);
- const selected=style==="full"?resumeProfile.jobs:resumeProfile.jobs.slice(0,3);
- const heading=(lang==="en"?"RAN XU":lang==="bi"?"徐冉 | RAN XU":"徐冉");
- const summary=lang==="en"?resumeProfile.summaryEn:resumeProfile.summaryZh;
- let out='<h1>'+escapeHtml(heading)+'</h1><h2>'+escapeHtml(title)+'</h2><p class="cv-contact">'+escapeHtml(resumeProfile.location+" | "+resumeProfile.phone+" | "+resumeProfile.email)+'</p>';
- if(lang!=="en")out+='<h3>职业概述</h3><p>'+escapeHtml(resumeProfile.summaryZh)+'</p><h3>核心能力</h3><ul>'+zhSkills.map(x=>'<li>'+escapeHtml(x)+'</li>').join("")+'</ul>';
- if(lang!=="zh")out+='<h3>PROFESSIONAL SUMMARY</h3><p>'+escapeHtml(resumeProfile.summaryEn)+'</p><h3>CORE SKILLS</h3><ul>'+enSkills.map(x=>'<li>'+escapeHtml(x)+'</li>').join("")+'</ul>';
- if(lang!=="en")out+='<h3>工作经历</h3>'+selected.map(j=>'<h4>'+escapeHtml(j.company)+'｜'+escapeHtml(j.role)+'｜'+escapeHtml(j.period)+'</h4><ul>'+j.zh.map(x=>'<li>'+escapeHtml(x)+'</li>').join("")+'</ul>').join("");
- if(lang!=="zh")out+='<h3>PROFESSIONAL EXPERIENCE</h3>'+selected.map(j=>'<h4>'+escapeHtml(j.enCompany)+' | '+escapeHtml(j.enRole)+' | '+escapeHtml(j.enPeriod)+'</h4><ul>'+j.en.map(x=>'<li>'+escapeHtml(x)+'</li>').join("")+'</ul>').join("");
- if(lang!=="en")out+='<h3>项目经历与教育背景</h3><p>'+escapeHtml(resumeProfile.projectZh)+'</p><p>'+escapeHtml(resumeProfile.educationZh)+'</p>';
- if(lang!=="zh")out+='<h3>PROJECT EXPERIENCE & EDUCATION</h3><p>'+escapeHtml(resumeProfile.projectEn)+'</p><p>'+escapeHtml(resumeProfile.educationEn)+'</p>';
- $("#resumeDocument").innerHTML=out;$("#resumeOutput").hidden=false;$("#resumeOutput").scrollIntoView({behavior:"smooth",block:"start"});
- window.currentResume={company,title,lang,style,html:out,created:new Date().toISOString()};
+ const company=$("#resumeCompany").value.trim(),title=$("#resumeTitle").value.trim(),desc=$("#resumeDescription").value.trim(),lang=$("#resumeLanguage").value,style=$("#resumeStyle").value,source=$("#resumeSource").value.trim();
+ if(!company||!title||!desc||!source){alert("请填写公司、岗位要求，并粘贴你的原始简历。");return}
+ localStorage.setItem("jr_resume_source",source);
+ const keywords=["订单","order","交付","delivery","跟踪","tracking","协调","coordination","Oracle","SAP","库存","inventory","客户","customer","发运","shipment","质量","quality","Excel"];
+ const matched=keywords.filter(k=>(desc+" "+title).toLowerCase().includes(k.toLowerCase())&&source.toLowerCase().includes(k.toLowerCase()));
+ const lines=source.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+ const introZh="针对"+company+"的"+title+"岗位，结合岗位描述中涉及的"+(matched.join("、")||"相关业务能力")+"，从候选人提供的原始履历中提取相关经验。以下内容仅做结构整理和关键词匹配，请核对事实后使用。";
+ const introEn="Application for "+title+" at "+company+". This draft highlights experience found in the candidate-provided resume and aligned with the role description. Please verify all details before submission.";
+ const head=lang==="en"?"RAN XU":lang==="bi"?"个人简历 / CURRICULUM VITAE":"个人简历";
+ let out="<h1>"+escapeHtml(head)+"</h1><h2>"+escapeHtml(title)+" | "+escapeHtml(company)+"</h2>";
+ if(lang!=="en")out+="<h3>岗位匹配概述</h3><p>"+escapeHtml(introZh)+"</p>";
+ if(lang!=="zh")out+="<h3>ROLE-ALIGNED PROFILE</h3><p>"+escapeHtml(introEn)+"</p>";
+ out+="<h3>"+(lang==="en"?"CANDIDATE-PROVIDED RESUME":"原始简历内容（经整理）")+"</h3><div>"+lines.map(x=>"<p>"+escapeHtml(x)+"</p>").join("")+"</div>";
+ $("#resumeDocument").innerHTML=out;$("#resumeOutput").hidden=false;
+ const coverZh="尊敬的招聘负责人：\n\n您好！我希望应聘贵公司的"+title+"岗位。我认真阅读了贵公司的介绍及岗位要求，并结合自己的工作经历，认为过往在订单处理、交付跟进及跨部门协作方面的经验与岗位需求具有相关性。\n\n随信附上针对该岗位整理的个人简历，恳请您审阅。如有进一步沟通的机会，我将非常感谢。\n\n此致\n敬礼\n候选人";
+ const coverEn="Dear Hiring Manager,\n\nI am writing to express my interest in the "+title+" position at "+company+". After reviewing the role requirements and company information, I believe my experience, as detailed in the attached tailored resume, may be relevant to your team's needs.\n\nThank you for your time and consideration. I would welcome the opportunity to discuss my application further.\n\nSincerely,\nCandidate";
+ $("#coverLetterDocument").innerHTML="<h2>"+escapeHtml(company)+"</h2><h3>"+(lang==="en"?"COVER LETTER":"求职信")+"</h3><p>"+escapeHtml(lang==="en"?coverEn:coverZh).replace(/\\n/g,"<br>")+"</p>";
+ $("#coverLetterOutput").hidden=false;
+ window.currentResume={company,title,lang,style,html:out,cover:$("#coverLetterDocument").innerHTML,created:new Date().toISOString()};
+ $("#resumeOutput").scrollIntoView({behavior:"smooth",block:"start"});
 }
+$("#resumeSource").value=localStorage.getItem("jr_resume_source")||"";
 $("#resumeTab").addEventListener("click",()=>{$("#resumePanel").hidden=false;$("#jobList").hidden=true;document.querySelector(".filters").hidden=true;document.querySelector(".tabs").querySelectorAll("button").forEach(b=>b.classList.remove("active"));$("#resumeTab").classList.add("active");document.querySelector(".section-head").hidden=true;document.querySelector(".stats").hidden=true;document.querySelector(".notice").hidden=true;document.querySelector(".footnote").hidden=true;renderResumeHistory();});
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{$("#resumePanel").hidden=true;$("#jobList").hidden=false;document.querySelector(".filters").hidden=false;document.querySelector(".section-head").hidden=false;document.querySelector(".stats").hidden=false;document.querySelector(".notice").hidden=false;document.querySelector(".footnote").hidden=false;$("#resumeTab").classList.remove("active")}));
 $("#generateResume").addEventListener("click",matchResume);
+$("#printCoverLetter").addEventListener("click",()=>printResumeHtml($("#coverLetterDocument").innerHTML,"Cover Letter"));
+function printResumeHtml(content,title){const w=window.open("","_blank");if(!w){alert("请允许弹出窗口后再次点击。");return}w.document.write("<!doctype html><html><head><meta charset=\"utf-8\"><title>"+escapeHtml(title)+"</title><style>body{font:12px/1.6 Arial,Microsoft YaHei,sans-serif;max-width:780px;margin:28px auto;padding:0 28px}h1{font-size:24px}h3{border-bottom:1px solid #aaa;padding-bottom:5px}@page{size:A4;margin:16mm}</style></head><body>"+content+"</body></html>");w.document.close();w.focus();setTimeout(()=>w.print(),500)}
 $("#printResume").addEventListener("click",()=>{if(!window.currentResume)return;const w=window.open("","_blank");if(!w){alert("请允许弹出窗口后再次点击。");return}w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Resume</title><style>body{font:12px/1.55 Arial,"Microsoft YaHei",sans-serif;color:#222;max-width:780px;margin:28px auto;padding:0 28px}h1{font-size:25px;margin:0}h2{font-size:16px;color:#555;margin:4px 0}.cv-contact{color:#555;font-size:10px}h3{font-size:13px;border-bottom:1px solid #aaa;padding-bottom:4px;margin:18px 0 7px}h4{font-size:11px;margin:10px 0 4px}p,li{font-size:10px}ul{padding-left:18px;margin:5px 0}li{margin:2px 0}@page{size:A4;margin:15mm}</style></head><body>'+$("#resumeDocument").innerHTML+'</body></html>');w.document.close();w.focus();setTimeout(()=>w.print(),500)});
 $("#saveResume").addEventListener("click",()=>{if(!window.currentResume)return;const arr=JSON.parse(localStorage.getItem("jr_resume_versions")||"[]");arr.unshift(window.currentResume);localStorage.setItem("jr_resume_versions",JSON.stringify(arr.slice(0,20)));renderResumeHistory();alert("已保存在本机浏览器。")});
 function renderResumeHistory(){const arr=JSON.parse(localStorage.getItem("jr_resume_versions")||"[]");$("#resumeHistory").innerHTML=arr.length?arr.map((v,i)=>'<div class="history-item"><b>'+escapeHtml(v.company)+'｜'+escapeHtml(v.title)+'</b><small>'+new Date(v.created).toLocaleString()+'</small><button data-resume-version="'+i+'">重新预览</button></div>').join(""):"尚无保存的定制版本。"}
