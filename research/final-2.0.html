@@ -22,7 +22,7 @@
 <button type="button" id="cloudLoginBtn">保存配置并登录同步</button>
 <button type="button" class="secondary" id="cloudSyncBtn">立即同步云端记录</button>
 <button type="button" class="secondary" id="cloudLogoutBtn">退出本页登录</button>
-<p class="small">本页独立登录，不依赖 V15 页面本地存储。FINAL 2.0 云端自动封存记录登录后自动同步显示。项目 URL 和公开 anon/publishable key 会保存在本机；密码不会保存。有效登录会话可自动恢复。页面打开且联网时自动监测开奖并同步，页面关闭时不会在 iPhone 浏览器后台执行。请勿填写 service_role 密钥。</p><div class="grid"><div><label>目标期号</label><input id="issue" placeholder="例如 26137" inputmode="numeric"></div><div><label>模型窗口</label><select id="pickWindow"><option value="30">近30期</option><option value="60">近60期</option><option value="120" selected>近120期</option><option value="300">近300期</option></select></div><div><label>选号策略</label><select id="pickModel"><option value="uniform" selected>均匀概率 + 覆盖组合（推荐）</option><option value="blend">历史频率实验模型</option><option value="freq">纯频率实验模型</option></select></div><div><label>生成注数</label><select id="ticketCount"><option value="1">1注</option><option value="3" selected>3注（分散组合）</option><option value="5">5注（分散组合）</option></select></div></div>
+<p class="small">本页可复用同一浏览器内 V15 的云同步配置和登录会话；不同浏览器或桌面应用首次需要登录。FINAL 2.0 云端自动封存记录登录后自动同步显示。项目 URL 和公开 anon/publishable key 会保存在本机；密码不会保存。有效登录会话可自动恢复。页面打开且联网时自动监测开奖并同步，页面关闭时不会在 iPhone 浏览器后台执行。请勿填写 service_role 密钥。</p><div class="grid"><div><label>目标期号</label><input id="issue" placeholder="例如 26137" inputmode="numeric"></div><div><label>模型窗口</label><select id="pickWindow"><option value="30">近30期</option><option value="60">近60期</option><option value="120" selected>近120期</option><option value="300">近300期</option></select></div><div><label>选号策略</label><select id="pickModel"><option value="uniform" selected>均匀概率 + 覆盖组合（推荐）</option><option value="blend">历史频率实验模型</option><option value="freq">纯频率实验模型</option></select></div><div><label>生成注数</label><select id="ticketCount"><option value="1">1注</option><option value="3" selected>3注（分散组合）</option><option value="5">5注（分散组合）</option></select></div></div>
 <button id="predict">生成并封存本期号码</button><div id="prediction"></div><button class="secondary" id="export">导出预测记录 JSON</button><label style="margin-top:12px">导入此前导出的预测记录</label><input type="file" id="importFile" accept="application/json"><div id="ledgerStatus" class="small"></div><div id="autoPredictionDisplay"></div></div>
 <div class="panel"><h2>③ 开奖后登记实际号码</h2><div class="grid"><div><label>期号</label><input id="resultIssue" placeholder="与封存预测一致"></div><div><label>实际前区5个号码（空格或逗号分隔）</label><input id="actualFront" placeholder="01 12 24 28 32"></div><div><label>实际后区2个号码</label><input id="actualBack" placeholder="01 08"></div></div><button id="verify">保存开奖核对</button><div id="verifyResult"></div><div class="scroll" id="ledgerTable"></div></div>
 <div class="panel"><h2>④ 模型规则与限制</h2><p>默认策略采用大乐透规则下的均匀概率基线：前区35选5、后区12选2，不根据历史频率人为偏置号码。多注组合使用覆盖优化，尽量让不同注覆盖更多不同前区和后区号码，并降低注间重叠。</p><p>历史频率模型保留为实验对照，不作为默认预测依据。任何历史回测都不能证明未来中奖优势；多注覆盖不会改变单注中奖概率，增加注数也会增加成本。预测记录保存在本机缓存；完成 FINAL 1.3 云端表配置并登录后，可在电脑与 iPhone 间同步。建议仍定期导出备份。</p></div>
@@ -46,10 +46,13 @@ function loadSupabaseLibrary(){
  });
  return supabaseLibPromise;
 }
-function readCloudConfig(){try{return JSON.parse(localStorage.getItem('dlt-sync-config-v1')||'{}')}catch{return {}}}
+const DEFAULT_PROJECT='https://ineukijofkhzaicerygx.supabase.co';
+function readCloudConfig(){let cfg={};try{cfg=JSON.parse(localStorage.getItem('dlt-sync-config-v1')||'{}')||{}}catch{};if(!cfg.key){try{const session=JSON.parse(localStorage.getItem('sb-ineukijofkhzaicerygx-auth-token')||'null');if(session?.user?.email&&!$('sbEmail').value)$('sbEmail').value=session.user.email}catch{}}return {...cfg,url:cfg.url||DEFAULT_PROJECT}}
+
 function showCloudConfig(){
  const cfg=readCloudConfig();
- $('sbUrl').value=cfg.url||'';
+ $('sbUrl').value=cfg.url||DEFAULT_PROJECT;
+ try{if(!$('sbEmail').value)$('sbEmail').value=localStorage.getItem('dlt-cloud-email-v1')||''}catch{}
  $('sbKey').value=cfg.key||'';
 }
 async function connectCloud(cfg){
@@ -63,7 +66,7 @@ async function connectCloud(cfg){
 async function initCloud(){
  try{
   const cfg=readCloudConfig();
-  if(!cfg.url||!cfg.key){cloudReady=false;cloudMessage('尚未配置：请在下方填写 Supabase URL、公钥和账号登录。');showCloudConfig();return}
+  if(!cfg.url||!cfg.key){cloudReady=false;cloudMessage('项目地址已自动配置。首次使用此浏览器，请填写公开 anon key、邮箱和密码；之后可自动恢复登录。');showCloudConfig();return}
   showCloudConfig();
   const ok=await connectCloud(cfg);
   if(!ok){cloudMessage('配置已保存，但本页尚未登录。请填写邮箱和密码，点击「保存配置并登录同步」。');return}
@@ -81,7 +84,7 @@ async function loginCloud(){
  cloudClient=lib.createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  const {data,error}=await cloudClient.auth.signInWithPassword({email,password});
  if(error)throw error;
- cloudUser=data.user;cloudReady=true;$('sbPassword').value='';
+ cloudUser=data.user;cloudReady=true;$('sbPassword').value='';localStorage.setItem('dlt-cloud-email-v1',email);
  await syncLedgerCloud();
 }
 
