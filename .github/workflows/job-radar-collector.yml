@@ -1,4 +1,4 @@
-name: Suzhou Job Radar Collector
+name: Suzhou Job Radar Collector # push acceptance check
 on:
   schedule:
     - cron: '17 * * * *'
