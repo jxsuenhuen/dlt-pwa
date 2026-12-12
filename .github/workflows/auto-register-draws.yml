@@ -1,8 +1,7 @@
-name: 24x7 Official Draw Auto Registration
+name: 24x7 Draw Auto Registration
 on:
   workflow_dispatch:
   schedule:
-    # GitHub scheduled workflows may start late; this is best-effort polling every 15 minutes.
     - cron: '*/15 * * * *'
 permissions:
   contents: read
@@ -12,7 +11,7 @@ concurrency:
 jobs:
   reconcile:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -22,8 +21,15 @@ jobs:
           python-version: '3.12'
       - name: Validate script syntax
         run: python -m py_compile scripts/auto_register_draws.py
-      - name: Fetch official results and register all matching sealed predictions
+      - name: Verify required secrets are configured
         env:
-          SUPABASE_URL: \${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: \${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          test -n "$SUPABASE_URL" || (echo 'Missing GitHub Actions secret: SUPABASE_URL' && exit 1)
+          test -n "$SUPABASE_SERVICE_ROLE_KEY" || (echo 'Missing GitHub Actions secret: SUPABASE_SERVICE_ROLE_KEY' && exit 1)
+      - name: Reconcile sealed predictions
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python scripts/auto_register_draws.py
