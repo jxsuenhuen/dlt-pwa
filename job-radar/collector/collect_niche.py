@@ -21,7 +21,7 @@ def liya():
     r=SESSION.get(url,timeout=30);r.raise_for_status()
     s=BeautifulSoup(r.text,"html.parser");t=s.get_text(" ",strip=True)
     t=re.sub(r"\s+", " ", t).replace(" ,", ",")
-    for title,next_title in [("Solutions Assistant","Solutions Specialist"),("Solutions Specialist","We Are Always Looking for Talented People!")]:
+    for title,next_title in [("Solutions Assistant","Solutions Specialist"),("Solutions Specialist","Sourcing Engineer")]:
         pattern=re.escape(title)+r"\s*,?\s*Suzhou\b"
         m=re.search(pattern,t,re.I)
         if not m: print("Liya missing title",title,flush=True); continue
@@ -29,8 +29,8 @@ def liya():
         email=any("hr@liya.solutions" in a.get("href","").lower() for a in s.find_all("a",href=True)) or "hr@liya.solutions" in t.lower()
         if not re.search(r"\bApply\b",section,re.I) or not email: print("Liya missing application evidence",title,flush=True); continue
         tags=["小众外企","采购贸易","企业官方招聘","英语口语要求高"]
-        if title=="Solutions Specialist": tags.extend(["质检约占50%","频繁出差","需驾照"])
-        ingest("Liya Solutions（加拿大）",title,url,section,"详见官网；要求英语口语及书面沟通。"+(" 质检约占工作量50%，需驾照及频繁出差。" if title=="Solutions Specialist" else ""),tags)
+        if title=="Solutions Specialist": tags.extend(["供应商开发","技术图纸要求"])
+        ingest("Liya Solutions（加拿大）",title,url,section,"详见官网；要求英语口语及书面沟通。"+(" 需要供应商开发及技术图纸阅读能力。" if title=="Solutions Specialist" else ""),tags)
 def datwyler():
     url="https://careers.datwyler.com/job/Wuxi-Customer-Service-Representative-JS/1460850733/"
     r=SESSION.get(url,timeout=30);r.raise_for_status()
