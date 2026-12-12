@@ -2,24 +2,35 @@
 
 独立部署在现有 GitHub Pages 仓库的 `/job-radar/` 子目录，不修改大乐透应用。
 
-## 当前前端能力
-- iPhone 可安装 PWA（Safari → 分享 → 添加到主屏幕）
-- 岗位关键词搜索、区域与类别筛选
-- 收藏、已投递状态保存在当前设备
-- Service Worker 离线缓存与 Push 事件处理入口
-- 岗位数据由 `jobs.json` 提供
+## 已部署能力
+- iPhone Safari 可安装到主屏幕，独立名称为“苏州职聘雷达”。
+- 岗位关键词搜索、苏州区域与岗位类别筛选。
+- 收藏、已投递状态保存在当前设备。
+- Supabase 数据库 REST 读取与三项 Edge Functions 已通过 GitHub Actions smoke test。
+- Web Push 的 VAPID 密钥已生成并写入 Supabase Secrets；前端只包含公钥。
+- `subscribe` 保存 iPhone Web Push 订阅；`send-push` 只向已核实且 active 的岗位订阅者发送通知；`ingest-job` 对接收数据去重并触发通知。
 
-## 重要：当前未完成的云端能力
-当前 `jobs.json` 是空数据，尚未接入招聘来源采集；Push 事件处理器只是接收入口，尚未配置 VAPID 密钥、订阅存储及发送服务。因此不能把当前版本描述为已具备真实岗位自动采集或后台推送。
+## 当前尚未完成
+- 招聘来源自动采集器尚未接通，因此数据库尚无可确认的自动更新岗位。
+- iPhone 实机订阅和真实通知尚未完成用户端验收。
+- 只有官方招聘页确认仍开放、且有有效投递入口的岗位才应设置为 `active` + `is_verified=true`；未经核实的岗位不推送。
 
-## iPhone 安装
-1. 用 iPhone Safari 打开 `https://jxsuenhuen.github.io/dlt-pwa/job-radar/`
+## iPhone 安装与通知验收
+1. 用 iPhone Safari 打开 `https://jxsuenhuen.github.io/dlt-pwa/job-radar/`。
 2. 点击分享 → 添加到主屏幕。
-3. 从桌面图标启动，允许通知（iOS 16.4+）。
-4. 当前仅验证浏览器通知权限；云端推送待完成后端配置。
+3. 从桌面图标启动“苏州职聘雷达”。
+4. 点击“开启提醒”，允许系统通知。
+5. 页面显示“iPhone 已成功订阅岗位通知”后，表示订阅请求已保存到 Supabase；还需用一条真实核实岗位完成端到端推送验收。
 
-## 下一阶段
-1. 选择并接入可信招聘来源，采集岗位标题、公司、地点、职责、要求、发布日期、官方投递 URL。
-2. 对 URL/公司/职位做规范化去重，检查失效状态；无法确认的标记为待核实。
-3. 建立推送订阅存储与 VAPID Web Push 发送服务；私钥只放在服务端 Secret，绝不放前端。
-4. 为采集任务配置定时运行及新岗位差异检测。
+## Supabase
+- 项目：`jqyphhdbzrnmjftaqfws`
+- SQL schema：`supabase/schema.sql`（应已在项目 SQL Editor 执行）
+- Secrets：`VAPID_SUBJECT`、`VAPID_PUBLIC_KEY`、`VAPID_PRIVATE_KEY`、`JOB_RADAR_PUSH_SECRET`、`JOB_RADAR_INGEST_SECRET`
+- 不得将 service_role、VAPID 私钥或 ingest/push secret 放进前端或公开仓库。
+
+## 自动化测试
+`.github/workflows/job-radar-smoke-test.yml` 检查：
+- PWA 首页存在且名称正确；
+- GitHub Pages 发布内容可访问；
+- Supabase `job_radar_jobs` 表可通过公开只读 REST 访问；
+- `subscribe`、`send-push`、`ingest-job` Edge Functions 的 CORS 预检响应正常。
