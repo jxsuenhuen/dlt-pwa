@@ -11,10 +11,12 @@
 <div class="resume-form">
 <label>目标公司<input id="resumeCompany" placeholder="例如：某某（中国）有限公司"></label>
 <label>目标岗位<input id="resumeTitle" placeholder="例如：Order Management Specialist"></label>
+<label>你的原始简历（仅保存在本机）<textarea id="resumeSource" rows="9" placeholder="粘贴你的真实中文或英文简历，包含联系方式、工作经历、教育背景和技能。"></textarea></label>
 <label>岗位职责与公司介绍<textarea id="resumeDescription" rows="5" placeholder="粘贴企业介绍、岗位职责和任职要求，内容越完整，匹配越准确。"></textarea></label>
 <div class="resume-row"><label>简历语言<select id="resumeLanguage"><option value="zh">中文简历</option><option value="en">English Resume</option><option value="bi">中英双语</option></select></label><label>简历版本<select id="resumeStyle"><option value="focused">岗位匹配版</option><option value="full">完整经历版</option></select></label></div>
 <button id="generateResume" class="primary">生成岗位定制简历</button>
 </div>
+<div id="coverLetterOutput" class="resume-output" hidden><div class="resume-output-head"><b>求职信预览</b><button id="printCoverLetter" class="primary">打印 / 保存 PDF</button></div><article id="coverLetterDocument" class="resume-document"></article></div>
 <div id="resumeOutput" class="resume-output" hidden><div class="resume-output-head"><b>简历预览</b><div><button id="saveResume" class="ghost">保存版本</button> <button id="printResume" class="primary">打印 / 保存 PDF</button></div></div><article id="resumeDocument" class="resume-document"></article></div>
 <div class="resume-history"><b>我的简历版本</b><div id="resumeHistory" class="history-list">尚无保存的定制版本。</div></div>
 <p class="resume-disclaimer">说明：当前版本按岗位关键词与已提供的真实履历生成匹配初稿，不会编造经历。AI 深度改写、公司背景自动研究及邮件附件直投仍需接入专用模型服务和邮件授权；未接通前不会冒称已完成自动投递。</p>
