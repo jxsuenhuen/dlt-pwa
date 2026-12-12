@@ -41,5 +41,5 @@ Deno.serve(async (req) => {
       if(r.ok) push=await r.json();
     }
     return new Response(JSON.stringify({success:true,job_id:data.id,push}),{status:200,headers:cors});
-  } catch(e) { return new Response(JSON.stringify({error:String(e)}),{status:500,headers:cors}); }
+  } catch(e) { console.error("ingest-job failed", e); const message = e && typeof e === "object" ? JSON.stringify(e, Object.getOwnPropertyNames(e)) : String(e); return new Response(JSON.stringify({error:message}),{status:500,headers:cors}); }
 });
