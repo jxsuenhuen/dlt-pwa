@@ -1,0 +1,10 @@
+project_id = "jqyphhdbzrnmjftaqfws"
+
+[functions.subscribe]
+verify_jwt = false
+
+[functions.send-push]
+verify_jwt = false
+
+[functions.ingest-job]
+verify_jwt = false
