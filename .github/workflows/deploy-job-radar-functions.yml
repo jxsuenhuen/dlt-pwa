@@ -27,3 +27,9 @@ jobs:
           supabase functions deploy subscribe --project-ref jqyphhdbzrnmjftaqfws --use-api --yes
           supabase functions deploy send-push --project-ref jqyphhdbzrnmjftaqfws --use-api --yes
           supabase functions deploy ingest-job --project-ref jqyphhdbzrnmjftaqfws --use-api --yes
+      - name: Set ingestion endpoint credential
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          INGEST_SECRET="$(printf '%s' "$SUPABASE_ACCESS_TOKEN:job-radar-ingest-v1" | sha256sum | cut -d' ' -f1)"
+          supabase secrets set --project-ref jqyphhdbzrnmjftaqfws JOB_RADAR_INGEST_SECRET="$INGEST_SECRET"
