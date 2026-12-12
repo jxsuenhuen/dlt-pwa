@@ -1,0 +1,29 @@
+name: 24x7 Official Draw Auto Registration
+on:
+  workflow_dispatch:
+  schedule:
+    # GitHub scheduled workflows may start late; this is best-effort polling every 15 minutes.
+    - cron: '*/15 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: dlt-official-auto-registration
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate script syntax
+        run: python -m py_compile scripts/auto_register_draws.py
+      - name: Fetch official results and register all matching sealed predictions
+        env:
+          SUPABASE_URL: \${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: \${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python scripts/auto_register_draws.py
