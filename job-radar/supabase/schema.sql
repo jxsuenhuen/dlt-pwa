@@ -64,3 +64,10 @@ alter table public.job_radar_applications enable row level security;
 -- Application notes are private to the device via local storage in v1; no public table policies.
 
 grant select on public.job_radar_jobs to anon, authenticated;
+
+-- Edge Functions use the service_role client for trusted ingestion and Web Push delivery.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on public.job_radar_jobs to service_role;
+grant select, insert, update, delete on public.job_radar_push_subscriptions to service_role;
+grant select, insert, update, delete on public.job_radar_notification_log to service_role;
+grant select, insert, update, delete on public.job_radar_applications to service_role;
