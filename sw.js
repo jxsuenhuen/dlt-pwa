@@ -1,4 +1,4 @@
-const CACHE = 'dlt-pwa-v15-csv-newlines-20261124';
+const CACHE = 'dlt-pwa-v15-no-license-20261212';
 const BASE = self.registration.scope;
 const SHELL = ['index.html', 'styles.css', 'app.js', 'manifest.json', 'icon.svg'];
 self.addEventListener('install', event => {
