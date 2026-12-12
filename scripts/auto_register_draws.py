@@ -5,6 +5,7 @@ import os
 import re
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import date, datetime
@@ -29,9 +30,13 @@ def now():
 def request_json(url, headers=None, method="GET", payload=None):
     data = None if payload is None else json.dumps(payload, ensure_ascii=False).encode()
     req = urllib.request.Request(url, data=data, headers=headers or {}, method=method)
-    with urllib.request.urlopen(req, timeout=35) as response:
-        body = response.read().decode("utf-8")
-        return json.loads(body) if body else None
+    try:
+        with urllib.request.urlopen(req, timeout=35) as response:
+            body = response.read().decode("utf-8")
+            return json.loads(body) if body else None
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")[:1200]
+        raise RuntimeError(f"HTTP {exc.code} for {urllib.parse.urlsplit(url).netloc}: {detail}") from exc
 
 
 def validate_draw(issue, draw_date, front, back, source):
