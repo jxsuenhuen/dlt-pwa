@@ -5,7 +5,21 @@
 <section class="stats"><div><b id="totalCount">—</b><small>岗位收录</small></div><div><b id="newCount">—</b><small>近7天新增</small></div><div><b id="savedCount">0</b><small>我的收藏</small></div></section>
 <div class="section-head"><div><span class="eyebrow">OPPORTUNITIES</span><h2>为你筛选的岗位</h2></div><button id="refreshBtn" class="ghost">↻ 刷新</button></div>
 <div class="filters"><input id="search" type="search" placeholder="搜索公司、岗位或关键词"><select id="area"><option value="all">苏州全市</option><option value="园区">工业园区优先</option><option value="相城">相城区</option><option value="新区">高新区</option><option value="吴中">吴中区</option><option value="昆山">昆山</option><option value="其他">其他区域</option></select><select id="type"><option value="all">全部岗位</option><option value="订单">订单管理/处理</option><option value="跟单">跟单/交付</option><option value="客服">客户服务</option><option value="销售支持">销售支持</option></select></div>
-<nav class="tabs"><button class="active" data-tab="all">全部岗位</button><button data-tab="saved">我的收藏</button><button data-tab="applied">已投递</button></nav>
+<section id="resumePanel" class="resume-panel" hidden>
+<div class="section-head"><div><span class="eyebrow">SMART RESUME STUDIO</span><h2>岗位定制简历</h2></div><span class="tag">本机处理</span></div>
+<p class="resume-intro">根据目标公司、岗位职责和要求，匹配你的真实经历，生成可编辑的简历初稿。资料仅保存在这台设备，不上传到招聘数据库。</p>
+<div class="resume-form">
+<label>目标公司<input id="resumeCompany" placeholder="例如：某某（中国）有限公司"></label>
+<label>目标岗位<input id="resumeTitle" placeholder="例如：Order Management Specialist"></label>
+<label>岗位职责与公司介绍<textarea id="resumeDescription" rows="5" placeholder="粘贴企业介绍、岗位职责和任职要求，内容越完整，匹配越准确。"></textarea></label>
+<div class="resume-row"><label>简历语言<select id="resumeLanguage"><option value="zh">中文简历</option><option value="en">English Resume</option><option value="bi">中英双语</option></select></label><label>简历版本<select id="resumeStyle"><option value="focused">岗位匹配版</option><option value="full">完整经历版</option></select></label></div>
+<button id="generateResume" class="primary">生成岗位定制简历</button>
+</div>
+<div id="resumeOutput" class="resume-output" hidden><div class="resume-output-head"><b>简历预览</b><div><button id="saveResume" class="ghost">保存版本</button> <button id="printResume" class="primary">打印 / 保存 PDF</button></div></div><article id="resumeDocument" class="resume-document"></article></div>
+<div class="resume-history"><b>我的简历版本</b><div id="resumeHistory" class="history-list">尚无保存的定制版本。</div></div>
+<p class="resume-disclaimer">说明：当前版本按岗位关键词与已提供的真实履历生成匹配初稿，不会编造经历。AI 深度改写、公司背景自动研究及邮件附件直投仍需接入专用模型服务和邮件授权；未接通前不会冒称已完成自动投递。</p>
+</section>
+<nav class="tabs"><button class="active" data-tab="all">全部岗位</button><button id="resumeTab" type="button">智能简历</button><button data-tab="saved">我的收藏</button><button data-tab="applied">已投递</button></nav>
 <div id="jobList" class="jobs"><div class="empty">正在加载岗位信息…</div></div>
 <section class="notice"><div class="notice-icon">♧</div><div><b>开启新岗位提醒</b><p id="pushStatus">安装到 iPhone 主屏幕后，可配置系统推送。通知需要主动授权。</p></div><button id="notifyBtn" class="primary">开启提醒</button></section>
 <section class="footnote"><b>信息说明</b><p>岗位需以企业招聘页面显示为准。发布日期、薪资及招聘状态未核实的信息会明确标注；本演示数据不代表真实在招职位。已接入企业官方招聘页小时级采集。只有仍在官方职位列表中、详情页可访问且有申请入口的岗位才会展示并触发通知。</p><small id="updatedAt">数据更新时间：待同步</small></section>
