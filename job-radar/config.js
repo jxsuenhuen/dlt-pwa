@@ -1,6 +1,7 @@
-// 填入 Supabase 项目 URL、anon/public key 和 VAPID 公钥。不要放 service_role 或 VAPID 私钥。
+// Public client configuration only. Publishable keys are intended for browser use.
+// Never add Supabase secret/service_role or VAPID private keys to this file.
 window.JR_CONFIG = {
-  supabaseUrl: "https://YOUR-PROJECT.supabase.co",
-  supabaseAnonKey: "YOUR_SUPABASE_ANON_PUBLIC_KEY",
-  vapidPublicKey: "YOUR_VAPID_PUBLIC_KEY"
+  supabaseUrl: "https://jqyphhdbzrnmjftaqfws.supabase.co",
+  supabaseAnonKey: "sb_publishable_w__6GdOqQbGzGCKnbobPrQ_EqMp29KP",
+  vapidPublicKey: "REPLACE_WITH_VAPID_PUBLIC_KEY"
 };
