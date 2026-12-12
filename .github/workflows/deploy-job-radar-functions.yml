@@ -40,8 +40,9 @@ jobs:
           const priv = privateKey.d;
           const push = randomBytes(32).toString('base64url');
           const ingest = randomBytes(32).toString('base64url');
-          for (const value of [pub, priv, push, ingest]) process.stdout.write('::add-mask::' + value + '\\n');
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'public_key=' + pub + '\\nprivate_key=' + priv + '\\npush_secret=' + push + '\\ningest_secret=' + ingest + '\\n');
+          const nl = String.fromCharCode(10);
+          for (const value of [pub, priv, push, ingest]) process.stdout.write('::add-mask::' + value + nl);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, ['public_key=' + pub, 'private_key=' + priv, 'push_secret=' + push, 'ingest_secret=' + ingest].join(nl) + nl);
           NODE
       - name: Store private keys only in Supabase Edge Function secrets
         env:
