@@ -6,11 +6,11 @@ async function enablePush(){try{const standalone=window.matchMedia("(display-mod
 const resumeProfile=()=>localStorage.getItem("jr_resume_source")||"";
 function matchResume(){
  const company=$("#resumeCompany").value.trim(),title=$("#resumeTitle").value.trim(),desc=$("#resumeDescription").value.trim(),lang=$("#resumeLanguage").value,style=$("#resumeStyle").value,source=$("#resumeSource").value.trim();
- if(!company||!title||!desc||!source){alert("请填写公司、岗位要求，并粘贴你的原始简历。");return}
+ if(!company||!title||!desc||!source){alert("请填写公司、岗位要求，并导入你的 PDF 原始简历。");return}
  localStorage.setItem("jr_resume_source",source);
  const keywords=["订单","order","交付","delivery","跟踪","tracking","协调","coordination","Oracle","SAP","库存","inventory","客户","customer","发运","shipment","质量","quality","Excel"];
  const matched=keywords.filter(k=>(desc+" "+title).toLowerCase().includes(k.toLowerCase())&&source.toLowerCase().includes(k.toLowerCase()));
- const lines=source.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+ const lines=source.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
  const introZh="针对"+company+"的"+title+"岗位，结合岗位描述中涉及的"+(matched.join("、")||"相关业务能力")+"，从候选人提供的原始履历中提取相关经验。以下内容仅做结构整理和关键词匹配，请核对事实后使用。";
  const introEn="Application for "+title+" at "+company+". This draft highlights experience found in the candidate-provided resume and aligned with the role description. Please verify all details before submission.";
  const head=lang==="en"?"RAN XU":lang==="bi"?"个人简历 / CURRICULUM VITAE":"个人简历";
@@ -26,7 +26,7 @@ function matchResume(){
  window.currentResume={company,title,lang,style,html:out,cover:$("#coverLetterDocument").innerHTML,created:new Date().toISOString()};
  $("#resumeOutput").scrollIntoView({behavior:"smooth",block:"start"});
 }
-$("#resumeSource").value=localStorage.getItem("jr_resume_source")||"";
+$("#resumeSource").value="";
 $("#resumeTab").addEventListener("click",()=>{$("#resumePanel").hidden=false;$("#jobList").hidden=true;document.querySelector(".filters").hidden=true;document.querySelector(".tabs").querySelectorAll("button").forEach(b=>b.classList.remove("active"));$("#resumeTab").classList.add("active");document.querySelector(".section-head").hidden=true;document.querySelector(".stats").hidden=true;document.querySelector(".notice").hidden=true;document.querySelector(".footnote").hidden=true;renderResumeHistory();});
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{$("#resumePanel").hidden=true;$("#jobList").hidden=false;document.querySelector(".filters").hidden=false;document.querySelector(".section-head").hidden=false;document.querySelector(".stats").hidden=false;document.querySelector(".notice").hidden=false;document.querySelector(".footnote").hidden=false;$("#resumeTab").classList.remove("active")}));
 $("#generateResume").addEventListener("click",matchResume);
@@ -38,3 +38,10 @@ function renderResumeHistory(){const arr=JSON.parse(localStorage.getItem("jr_res
 $("#resumeHistory").addEventListener("click",e=>{const b=e.target.closest("[data-resume-version]");if(!b)return;const v=JSON.parse(localStorage.getItem("jr_resume_versions")||"[]")[Number(b.dataset.resumeVersion)];$("#resumeCompany").value=v.company;$("#resumeTitle").value=v.title;$("#resumeLanguage").value=v.lang;$("#resumeStyle").value=v.style;$("#resumeDocument").innerHTML=v.html;window.currentResume=v;$("#resumeOutput").hidden=false});
 
 $("#exportApplications").addEventListener("click",()=>{const records=applicationRecords(),rows=jobs.filter(j=>records[j.id]);if(!rows.length){alert("还没有投递记录。请先在岗位卡片点击“标记已投递”。");return}const quote=v=>'"'+String(v??"").replace(/"/g,'""')+'"';const csv=[["公司","岗位","地点","投递状态","投递时间","官方链接","备注"],...rows.map(j=>[j.company,j.title,j.location,records[j.id].status,records[j.id].appliedAt,j.url,records[j.id].notes])].map(r=>r.map(quote).join(",")).join("\\r\\n");const blob=new Blob(["\\uFEFF"+csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="苏州职聘雷达-投递记录.csv";a.click();URL.revokeObjectURL(url)});
+
+let originalPdf=null;
+function pdfStore(mode,operation){return new Promise((resolve,reject)=>{const req=indexedDB.open("jr_private_pdf",1);req.onupgradeneeded=()=>req.result.createObjectStore("files");req.onerror=()=>reject(req.error);req.onsuccess=()=>{const db=req.result,tx=db.transaction("files",mode),r=operation(tx.objectStore("files"));tx.oncomplete=()=>{db.close();resolve(r.result)};tx.onerror=()=>{db.close();reject(tx.error)};tx.onabort=()=>{db.close();reject(tx.error)}}})}
+function showPdf(record){originalPdf=record.file;$("#resumeSource").value=record.text;$("#resumePdfStatus").textContent=record.name+" · "+record.pages+" 页 · 已导入";$("#viewResumePdf").hidden=false}
+pdfStore("readonly",s=>s.get("original")).then(r=>{if(r&&!originalPdf)showPdf(r)}).catch(()=>{});
+$("#resumePdf").addEventListener("change",async e=>{const file=e.target.files[0];if(!file)return;const status=$("#resumePdfStatus"),button=$("#generateResume");if(file.size>10*1024*1024||!/\.pdf$/i.test(file.name)){status.textContent="请选择不超过 10 MB 的 PDF 文件。";return}button.disabled=true;status.textContent="正在本机读取 PDF…";try{const pdfjs=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";const doc=await pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;const pages=[];try{for(let i=1;i<=doc.numPages;i++){const page=await doc.getPage(i),content=await page.getTextContent();pages.push(content.items.map(x=>typeof x.str==="string"?x.str+(x.hasEOL?"\n":" "):"").join("").trim())}const extracted=pages.join("\n\n").trim();if(!extracted)throw Error("此 PDF 没有可提取文字，扫描件暂不支持 OCR。");const record={file,name:file.name,text:extracted,pages:doc.numPages};showPdf(record);try{await pdfStore("readwrite",s=>s.put(record,"original"));localStorage.removeItem("jr_resume_source")}catch(_){status.textContent+="（本次可用，未能持久保存）"}}finally{await doc.destroy()}}catch(err){status.textContent="导入失败："+err.message+(originalPdf?"；仍保留上次成功导入的简历。":"")}finally{button.disabled=false}});
+$("#viewResumePdf").addEventListener("click",()=>{if(!originalPdf)return;const url=URL.createObjectURL(originalPdf);const w=window.open(url,"_blank");if(!w){const a=document.createElement("a");a.href=url;a.download=originalPdf.name||"resume.pdf";a.click()}setTimeout(()=>URL.revokeObjectURL(url),60000)});
