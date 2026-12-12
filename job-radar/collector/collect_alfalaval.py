@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Collect currently listed Suzhou/Kunshan order-related roles from Alfa Laval's official career site."""
+"""Collect currently listed Suzhou/Kunshan order-related roles from Alfa Laval's official career site (diagnostic retry)."""
 import hashlib
 import html
 import json
