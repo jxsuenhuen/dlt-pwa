@@ -215,6 +215,54 @@ def apply_official(record, draw):
     return updated
 
 
+def apply_mirror_verified(record, draw):
+    """Register independently cross-checked public result without calling it official."""
+    if not isinstance(record, dict):
+        raise ValueError("Stored prediction record is not an object")
+    if record.get("actual"):
+        return None
+    results = line_results(record, draw)
+    updated = dict(record)
+    updated["actual"] = {
+        "front": draw["front"], "back": draw["back"],
+        "enteredAt": now(),
+        "source": "第三方多来源交叉核验（非官方；以体彩公告为准）",
+        "drawDate": draw["date"],
+    }
+    updated["lineResults"] = results
+    updated["frontHits"] = max(x["frontHits"] for x in results)
+    updated["backHits"] = max(x["backHits"] for x in results)
+    updated["autoRegistered"] = True
+    updated["autoRegisteredAt"] = now()
+    updated["pendingVerification"] = {
+        "status": "verified_by_multiple_public_sources_non_official",
+        "checkedAt": now(),
+        "note": "多个独立公开开奖来源一致；非体彩官方接口数据。",
+    }
+    updated.pop("pendingActual", None)
+    return updated
+
+
+def fetch_repo_cross_checked_draws():
+    """Use the repository history feed after its updater validates independent mirrors."""
+    path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "history.json")
+    with open(path, "r", encoding="utf-8") as handle:
+        raw = json.load(handle)
+    if not isinstance(raw, list):
+        raise ValueError("Repository history is not a list")
+    draws = {}
+    for item in raw:
+        if item.get("source") != "第三方数据交叉核对（非官方）":
+            continue
+        row = validate_draw(item.get("issue"), item.get("date"),
+                            item.get("front"), item.get("back"),
+                            "第三方多来源交叉核验（非官方）")
+        draws[row["issue"]] = row
+    if not draws:
+        raise ValueError("No cross-checked repository draws available")
+    return draws
+
+
 def apply_mirror_pending(record, draw):
     if not isinstance(record, dict):
         raise ValueError("Stored prediction record is not an object")
@@ -234,7 +282,7 @@ def apply_mirror_pending(record, draw):
     return updated
 
 
-def reconcile(draws, official):
+def reconcile(draws, official, verified_mirror=False):
     base = os.environ["SUPABASE_URL"].rstrip("/")
     key = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
     if not base.startswith("https://") or not key or key.startswith("$"):
@@ -245,6 +293,7 @@ def reconcile(draws, official):
         for row in fetch_rows(base, headers, issue):
             record = row.get("record")
             new_record = (apply_official(record, draw) if official
+                          else apply_mirror_verified(record, draw) if verified_mirror
                           else apply_mirror_pending(record, draw))
             if new_record is None:
                 skipped += 1
@@ -253,7 +302,7 @@ def reconcile(draws, official):
             if not user_id:
                 raise RuntimeError(f"Missing user_id for issue {issue}")
             patch_record(base, headers, user_id, issue, new_record)
-            if official:
+            if official or verified_mirror:
                 updated += 1
             else:
                 pending += 1
@@ -268,10 +317,17 @@ def main():
         reconcile(draws, official=True)
     except Exception as official_error:
         print(f"Official API unavailable/invalid: {official_error}")
-        mirrors = fetch_cross_checked_mirrors()
-        print(f"Cross-checked mirror draws: {len(mirrors)}; newest={max(mirrors)}")
-        reconcile(mirrors, official=False)
-        print("NOTICE: mirror data was saved as pending only; no official result was asserted.")
+        try:
+            mirrors = fetch_cross_checked_mirrors()
+            print(f"Cross-checked mirror draws: {len(mirrors)}; newest={max(mirrors)}")
+            reconcile(mirrors, official=False)
+            print("NOTICE: mirror data was saved as pending only; no official result was asserted.")
+        except Exception as mirror_error:
+            print(f"Live mirrors unavailable or lagging: {mirror_error}")
+            repository_draws = fetch_repo_cross_checked_draws()
+            print(f"Using validated repository cross-check feed: {len(repository_draws)}; newest={max(repository_draws)}")
+            reconcile(repository_draws, official=False, verified_mirror=True)
+            print("NOTICE: independently cross-checked non-official results were registered with an explicit source label.")
 
 
 if __name__ == "__main__":
