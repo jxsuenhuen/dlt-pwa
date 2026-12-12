@@ -3,5 +3,5 @@
 window.JR_CONFIG = {
   supabaseUrl: "https://jqyphhdbzrnmjftaqfws.supabase.co",
   supabaseAnonKey: "sb_publishable_w__6GdOqQbGzGCKnbobPrQ_EqMp29KP",
-  vapidPublicKey: "BDCF6X2uq0MRq6NzIIcrZKRss0YMsM8MQBsIRoc0v_EfDm3WF3lcBoAZ3st4nEhrXRvrLSpHrEuSsjCRr4xUsfg"
+  vapidPublicKey: "BCltGNwWorMt9du7vBc7qQLd4Nk5X5Ux7Xg8FmwgKC74K_zId01oessweYxm3Wm5jxPLu2lFzObi3Lwa3sc_KEo"
 };
