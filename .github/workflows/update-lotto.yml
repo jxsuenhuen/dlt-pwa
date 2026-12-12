@@ -75,6 +75,12 @@ jobs:
           cp research/v4-ledger.html _site/research/
           cp research/v5-lab.html _site/research/
           cp research/final.html research/final-1.4.html research/final-1.5.html research/final-2.0.html _site/research/
+          # Publish the independent Suzhou Job Radar PWA under /job-radar/.
+          node --check job-radar/app.js
+          mkdir -p _site/job-radar
+          cp job-radar/index.html job-radar/app.js job-radar/config.js job-radar/style.css job-radar/sw.js job-radar/manifest.webmanifest job-radar/icon.svg job-radar/jobs.json _site/job-radar/
+          test -s _site/job-radar/index.html
+          test -s _site/job-radar/config.js
           test -s _site/research/final-1.5.html
           test -s _site/research/final-2.0.html
           test -s _site/research/final-1.4.html
