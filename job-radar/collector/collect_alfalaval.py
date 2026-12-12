@@ -111,6 +111,8 @@ def main():
                     headers={"apikey": ANON_KEY, "Content-Type": "application/json", "x-job-radar-ingest-secret": INGEST_SECRET},
                     json=job, timeout=30
                 )
+                if not payload.ok:
+                    print(f"Ingest API error {payload.status_code}: {payload.text[:1000]}", file=sys.stderr)
                 payload.raise_for_status()
                 print(f"Ingested {job['title']}: {payload.text[:250]}")
         except Exception as exc:
@@ -124,6 +126,8 @@ def main():
             json={"action": "sync_source", "source_name": SOURCE, "active_urls": [j["source_url"] for j in accepted], "source_scan_complete": True},
             timeout=30
         )
+        if not sync.ok:
+            print(f"Source sync error {sync.status_code}: {sync.text[:1000]}", file=sys.stderr)
         sync.raise_for_status()
         print("Source sync: " + sync.text[:300])
 
