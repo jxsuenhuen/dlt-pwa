@@ -21,14 +21,16 @@ def liya():
     r=SESSION.get(url,timeout=30);r.raise_for_status()
     s=BeautifulSoup(r.text,"html.parser");t=s.get_text(" ",strip=True)
     t=re.sub(r"\s+", " ", t).replace(" ,", ",")
-    for title,next_title in [("Solutions Assistant","Solutions Specialist"),("Solutions Specialist","Sourcing Engineer")]:
+    for title,next_title in [("Solutions Assistant","Solutions Specialist"),("Solutions Specialist","We Are Always Looking for Talented People!")]:
         pattern=re.escape(title)+r"\s*,?\s*Suzhou\b"
         m=re.search(pattern,t,re.I)
         if not m: print("Liya missing title",title,flush=True); continue
-        section=re.split(re.escape(next_title)+r"\s*,?\s*Suzhou\b",t[m.end():],maxsplit=1,flags=re.I)[0]
+        section=re.split(re.escape(next_title),t[m.end():],maxsplit=1,flags=re.I)[0]
         email=any("hr@liya.solutions" in a.get("href","").lower() for a in s.find_all("a",href=True)) or "hr@liya.solutions" in t.lower()
         if not re.search(r"\bApply\b",section,re.I) or not email: print("Liya missing application evidence",title,flush=True); continue
-        ingest("Liya Solutions（加拿大）",title,url,section,"详见官网；要求英语口语及书面沟通。",["小众外企","采购贸易","企业官方招聘"])
+        tags=["小众外企","采购贸易","企业官方招聘","英语口语要求高"]
+        if title=="Solutions Specialist": tags.extend(["质检约占50%","频繁出差","需驾照"])
+        ingest("Liya Solutions（加拿大）",title,url,section,"详见官网；要求英语口语及书面沟通。"+(" 质检约占工作量50%，需驾照及频繁出差。" if title=="Solutions Specialist" else ""),tags)
 def datwyler():
     url="https://careers.datwyler.com/job/Wuxi-Customer-Service-Representative-JS/1460850733/"
     r=SESSION.get(url,timeout=30);r.raise_for_status()
@@ -37,7 +39,7 @@ def datwyler():
     if not all(re.search(re.escape(x),t,re.I) for x in ["Suzhou","Senior Specialist - Customer Service & Inside Sales","Apply now","order fulfilment"]): 
         print("Datwyler listing not verified",flush=True);return
     if re.search(r"job is no longer available|position has been filled",t,re.I): return
-    ingest("Datwyler（瑞士）","Senior Specialist - Customer Service & Inside Sales",url,t.split("Senior Specialist - Customer Service & Inside Sales",1)[-1],"详见官网",["欧洲细分行业外企","企业官方招聘"],"2026-11-26","苏州 / 无锡 / 上海（官网列示）")
+    ingest("Datwyler（瑞士）","Senior Specialist - Customer Service & Inside Sales",url,t.split("Senior Specialist - Customer Service & Inside Sales",1)[-1],"详见官网",["欧洲细分行业外企","大型外企","企业官方招聘","多地招聘"],"2026-11-26","苏州 / 无锡 / 上海（官网列示）")
 if __name__=="__main__":
     for fn in [speedgoat,liya,datwyler]:
         try: fn()
