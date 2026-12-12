@@ -20,11 +20,14 @@ def liya():
     url="https://liya.solutions/careers/"
     r=SESSION.get(url,timeout=30);r.raise_for_status()
     s=BeautifulSoup(r.text,"html.parser");t=s.get_text(" ",strip=True)
+    t=re.sub(r"\s+", " ", t).replace(" ,", ",")
     for title,next_title in [("Solutions Assistant","Solutions Specialist"),("Solutions Specialist","Sourcing Engineer")]:
-        marker=title+", Suzhou"
-        if marker not in t: continue
-        section=t.split(marker,1)[1].split(next_title+", Suzhou",1)[0]
-        if "Apply" not in section or "HR@Liya.Solutions".lower() not in section.lower(): continue
+        pattern=re.escape(title)+r"\s*,?\s*Suzhou\b"
+        m=re.search(pattern,t,re.I)
+        if not m: print("Liya missing title",title,flush=True); continue
+        section=re.split(re.escape(next_title)+r"\s*,?\s*Suzhou\b",t[m.end():],maxsplit=1,flags=re.I)[0]
+        email=any("hr@liya.solutions" in a.get("href","").lower() for a in s.find_all("a",href=True)) or "hr@liya.solutions" in t.lower()
+        if not re.search(r"\bApply\b",section,re.I) or not email: print("Liya missing application evidence",title,flush=True); continue
         ingest("Liya Solutions（加拿大）",title,url,section,"详见官网；要求英语口语及书面沟通。",["小众外企","采购贸易","企业官方招聘"])
 if __name__=="__main__":
     for fn in [speedgoat,liya]:
