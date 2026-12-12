@@ -11,7 +11,7 @@
 <div class="resume-form">
 <label>目标公司<input id="resumeCompany" placeholder="例如：某某（中国）有限公司"></label>
 <label>目标岗位<input id="resumeTitle" placeholder="例如：Order Management Specialist"></label>
-<label>你的原始简历（仅保存在本机）<textarea id="resumeSource" rows="9" placeholder="粘贴你的真实中文或英文简历，包含联系方式、工作经历、教育背景和技能。"></textarea></label>
+<label>你的原始简历（PDF，仅保存在本机）<input id="resumePdf" type="file" accept=".pdf,application/pdf"></label><p id="resumePdfStatus" role="status" class="resume-intro">请选择 PDF 简历（最多 10 MB）。</p><button id="viewResumePdf" type="button" class="ghost" hidden>查看原始 PDF</button><details><summary>核对提取的简历文字</summary><textarea id="resumeSource" rows="9" readonly aria-label="PDF 提取文字"></textarea></details>
 <label>岗位职责与公司介绍<textarea id="resumeDescription" rows="5" placeholder="粘贴企业介绍、岗位职责和任职要求，内容越完整，匹配越准确。"></textarea></label>
 <div class="resume-row"><label>简历语言<select id="resumeLanguage"><option value="zh">中文简历</option><option value="en">English Resume</option><option value="bi">中英双语</option></select></label><label>简历版本<select id="resumeStyle"><option value="focused">岗位匹配版</option><option value="full">完整经历版</option></select></label></div>
 <button id="generateResume" class="primary">生成岗位定制简历</button>
