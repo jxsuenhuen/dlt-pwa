@@ -9,8 +9,11 @@ from role_filter import eligible,niche_employer
 BASE="https://www.o-hr.com"
 KEYWORDS=["订单","SAP","ERP","商务助理","销售助理","订单专员","客服专员","采购助理","运营专员","供应链助理","供应链专员","物流协调","Supply Chain Assistant","assistant","specialist"]
 TITLE=re.compile(r"订单|SAP|ERP|助理|专员|跟单|assistant|specialist|coordinator",re.I)
+class RateLimited(Exception): pass
+
 def page(url,params=None):
     r=SESSION.get(url,params=params,timeout=25)
+    if r.status_code==429: raise RateLimited("HTTP 429; stop until next scheduled run")
     r.raise_for_status()
     return BeautifulSoup(r.text,"html.parser")
 def compact(t): return re.sub(r"\s+"," ",t).strip()
@@ -29,7 +32,9 @@ def discover():
                 if TITLE.search(title) and not re.search(r"经理|外贸|主管|总监|校招|实习",title):
                     links[p.path.rsplit("/",1)[-1]]=title
             print("O-HR search",keyword,"cumulative candidates",len(links),flush=True)
-            time.sleep(1)
+            time.sleep(2)
+        except RateLimited as e:
+            print("O-HR search stopped:",str(e),flush=True);return {}
         except Exception as e: print("O-HR search unavailable",keyword,str(e),flush=True)
     return links
 def collect(ident,title):
@@ -38,7 +43,7 @@ def collect(ident,title):
     # All evidence is restricted to the actual posting before related vacancies.
     main=t.split("相似职位",1)[0]
     if not all(k in main for k in ("外商独资、外企办事处","投简历","招聘条件","工作内容","公司名称")): return False
-    if not re.search(r"规模\s*[：:]\s*(0\s*[-–]\s*49|50\s*[-–]\s*99|100\s*[-–]\s*199)\s*人",main): return False
+    if not re.search(r"规模\s*[：:]\s*(0\s*[-–]\s*49|50\s*[-–]\s*99|100\s*[-–]\s*199|100\s*[-–]\s*499|200\s*[-–]\s*499|200\s*[-–]\s*500)\s*人",main): return False
     size=re.search(r"规模\s*[：:]\s*([0-9\s\-–]+)\s*人",main).group(1).strip()
     m=re.search(r"(\d{4}/\d{1,2}/\d{1,2})\s*发布\s*[~～]\s*(\d{4}/\d{1,2}/\d{1,2})\s*截止",main)
     if not m:return False
@@ -68,6 +73,8 @@ def collect(ident,title):
 if __name__=="__main__":
     links=discover();count=0
     for ident,title in list(links.items())[:60]:
-        try:count+=bool(collect(ident,title));time.sleep(0.75)
+        try:count+=bool(collect(ident,title));time.sleep(2)
+        except RateLimited as e:
+            print("O-HR detail scan stopped:",str(e),flush=True);break
         except Exception as e:print("O-HR detail unavailable",ident,str(e),flush=True)
     print("O-HR discovery summary",len(links),"candidates;",count,"accepted",flush=True)
