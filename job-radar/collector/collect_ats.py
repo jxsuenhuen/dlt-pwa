@@ -8,7 +8,9 @@ from urllib.parse import urlparse,urljoin
 from xml.etree import ElementTree as ET
 from urllib.robotparser import RobotFileParser
 from bs4 import BeautifulSoup
-from collect_alfalaval import SESSION,SUPABASE_URL,ANON_KEY,INGEST_SECRET
+import requests
+SESSION=requests.Session()
+SESSION.headers['User-Agent']='SuzhouJobRadar/1.0'
 from role_filter import eligible,niche_employer
 
 CITY=re.compile(r"\b(suzhou|kunshan|taicang|changshu|zhangjiagang)\b|苏州|昆山|太仓|常熟|张家港",re.I)
