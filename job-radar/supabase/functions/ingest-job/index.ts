@@ -48,8 +48,10 @@ Deno.serve(async (req) => {
     const company=clean(b.company,200), title=clean(b.title,200), source_url=clean(b.source_url,2000), apply_url=clean(b.apply_url,2000), content_hash=clean(b.content_hash,128);
     if(!company || !title || !content_hash || !/^https:\/\//i.test(source_url)) return new Response(JSON.stringify({error:"company, title, content_hash and HTTPS source_url are required"}),{status:400,headers:cors});
     if(apply_url && !/^https:\/\//i.test(apply_url)) return new Response(JSON.stringify({error:"apply_url must be HTTPS"}),{status:400,headers:cors});
+    const tags=Array.isArray(b.tags)?b.tags.filter((x:unknown)=>typeof x==="string").slice(0,20):[];
+    if(!eligibleJob({company,title,tags,description:clean(b.description,5000),requirements:clean(b.requirements,5000)})) return new Response(JSON.stringify({error:"岗位不符合职聘雷达推荐规则，已拒绝入库"}),{status:422,headers:cors});
     const is_verified=b.is_verified===true && b.status==="active";
-    const row={company,title,location:clean(b.location,200),salary:clean(b.salary,100),category:clean(b.category,100),tags:Array.isArray(b.tags)?b.tags.filter((x:unknown)=>typeof x==="string").slice(0,20):[],description:clean(b.description,5000),requirements:clean(b.requirements,5000),published_at:/^\d{4}-\d{2}-\d{2}$/.test(clean(b.published_at,10))?b.published_at:null,source_url,apply_url:apply_url||null,source_name:clean(b.source_name,200),status:is_verified?"active":"unverified",is_verified,content_hash,last_checked_at:new Date().toISOString(),updated_at:new Date().toISOString()};
+    const row={company,title,location:clean(b.location,200),salary:clean(b.salary,100),category:clean(b.category,100),tags,description:clean(b.description,5000),requirements:clean(b.requirements,5000),published_at:/^\d{4}-\d{2}-\d{2}$/.test(clean(b.published_at,10))?b.published_at:null,source_url,apply_url:apply_url||null,source_name:clean(b.source_name,200),status:is_verified?"active":"unverified",is_verified,content_hash,last_checked_at:new Date().toISOString(),updated_at:new Date().toISOString()};
     const client=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const {data,error}=await client.from("job_radar_jobs").upsert(row,{onConflict:"content_hash"}).select("id").single();
     if(error) throw error;
