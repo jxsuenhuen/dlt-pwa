@@ -28,6 +28,7 @@ jobs:
         run: |
           test -n "$SUPABASE_ACCESS_TOKEN"
           export JOB_RADAR_INGEST_SECRET="$(printf '%s' "$SUPABASE_ACCESS_TOKEN:job-radar-ingest-v1" | sha256sum | cut -d' ' -f1)"
+          python job-radar/collector/role_filter.py
           python job-radar/collector/collect_niche.py
           python job-radar/collector/collect_ohr.py
           python job-radar/collector/collect_alfalaval.py || echo 'Alfa Laval source unavailable'
