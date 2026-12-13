@@ -18,7 +18,7 @@ SOURCES = [
  ("德莎（tesa）","tesa.wd3.myworkdayjobs.com","tesa"),
 ]
 CITY=re.compile(r"suzhou|kunshan|taicang|changshu|zhangjiagang|苏州|昆山|太仓|常熟|张家港",re.I)
-MATCH=re.compile(r"order|customer service|customer care|sales support|inside sales|customer operations|订单|跟单|客户服务|销售支持",re.I)
+MATCH = re.compile(r"order|customer service|customer care|sales support|inside sales|customer operations|SAP|ERP|assistant|specialist|coordinator|订单|跟单|客户服务|销售支持|助理|专员", re.I)
 def collect(company,host,site):
     tenant=host.split(".")[0]
     base="https://"+host
