@@ -1,33 +1,72 @@
-"""Monitor reviewed public listings on Suzhou Industrial Park's O-HR job board.
-Only ingest when company, size, date, location and application evidence match."""
-from datetime import date
-from role_filter import eligible
-import hashlib,re
+"""Discover recent, small foreign employer listings from public O-HR pages."""
+from datetime import date,timedelta
+from urllib.parse import urljoin,urlparse
+import hashlib,re,time
 from bs4 import BeautifulSoup
 from collect_alfalaval import SESSION,SUPABASE_URL,ANON_KEY,INGEST_SECRET
+from role_filter import eligible
 
-TARGETS=[]  # Manager and foreign-trade roles excluded by user preference
-def collect(ident,company,title):
-    url="https://www.o-hr.com/recruit/job/detail/"+ident
-    r=SESSION.get(url,timeout=30);r.raise_for_status()
-    t=BeautifulSoup(r.text,"html.parser").get_text(" ",strip=True)
-    if not all(k in t for k in (company,title,"苏州工业园区","外商独资、外企办事处","投简历","订单","规模")):
-        print("O-HR: missing verification evidence",ident);return
-    if not re.search(r"规模\s*[：:]\s*0\s*[-–]\s*49",t): return
-    m=re.search(r"(\d{4}/\d{1,2}/\d{1,2})\s*发布\s*[~～]\s*(\d{4}/\d{1,2}/\d{1,2})\s*截止",t)
-    if not m: return
-    def parse(s): return date(*map(int,s.split("/")))
+BASE="https://www.o-hr.com"
+KEYWORDS=["订单","SAP","ERP","商务助理","销售助理","订单专员","客服专员","采购助理","运营专员","assistant","specialist"]
+TITLE=re.compile(r"订单|SAP|ERP|助理|专员|跟单|assistant|specialist|coordinator",re.I)
+def page(url,params=None):
+    r=SESSION.get(url,params=params,timeout=25)
+    r.raise_for_status()
+    return BeautifulSoup(r.text,"html.parser")
+def compact(t): return re.sub(r"\s+"," ",t).strip()
+def parse(s):
+    return date(*map(int,s.split("/")))
+def discover():
+    links={}
+    for keyword in KEYWORDS:
+        try:
+            soup=page(BASE+"/recruit/job/list",{"keywords":keyword})
+            for a in soup.select("a[href]"):
+                href=urljoin(BASE,a["href"])
+                p=urlparse(href)
+                title=compact(a.get_text(" ",strip=True))
+                if p.hostname not in ("www.o-hr.com","o-hr.com") or not re.fullmatch(r"/recruit/job/detail/[A-Za-z0-9_-]+",p.path): continue
+                if TITLE.search(title) and not re.search(r"经理|外贸|主管|总监|校招|实习",title):
+                    links[p.path.rsplit("/",1)[-1]]=title
+            print("O-HR search",keyword,"cumulative candidates",len(links),flush=True)
+            time.sleep(1)
+        except Exception as e: print("O-HR search unavailable",keyword,str(e),flush=True)
+    return links
+def collect(ident,title):
+    url=BASE+"/recruit/job/detail/"+ident
+    soup=page(url);t=compact(soup.get_text(" ",strip=True))
+    # All evidence is restricted to the actual posting before related vacancies.
+    main=t.split("相似职位",1)[0]
+    if not all(k in main for k in ("外商独资、外企办事处","投简历","招聘条件","工作内容","公司名称")): return False
+    if not re.search(r"规模\s*[：:]\s*(0\s*[-–]\s*49|50\s*[-–]\s*99|100\s*[-–]\s*199)\s*人",main): return False
+    size=re.search(r"规模\s*[：:]\s*([0-9\s\-–]+)\s*人",main).group(1).strip()
+    m=re.search(r"(\d{4}/\d{1,2}/\d{1,2})\s*发布\s*[~～]\s*(\d{4}/\d{1,2}/\d{1,2})\s*截止",main)
+    if not m:return False
     published,deadline=map(parse,m.groups())
-    if deadline<date.today() or published>date.today(): return
-    req=t.split("招聘条件（岗位要求）",1)[-1].split("工作内容（岗位职责）",1)[0]
-    desc=t.split("工作内容（岗位职责）",1)[-1].split("基本信息",1)[0]
-    if not req or not desc: return
-    salary=re.search(r"(\d+(?:\.\d+)?\s*[~～\-]\s*\d+(?:\.\d+)?K)",t.split(title,1)[-1][:120],re.I)
-    job=dict(company=company,title=title,location="苏州工业园区",salary=salary.group(1) if salary else "",category="订单管理/处理",tags=["小众外企","0–49人","圆才网企业招聘","外贸管理","英语口语要求高","截止 "+deadline.isoformat()],description=desc[:4500],requirements=req[:4500],published_at=published.isoformat(),source_url=url,apply_url=url,source_name="圆才网",status="active",is_verified=True,content_hash=hashlib.sha256(("ohr|"+ident).encode()).hexdigest())
-    if not eligible(title,desc+req): return
-    res=SESSION.post(SUPABASE_URL+"/functions/v1/ingest-job",headers={"apikey":ANON_KEY,"x-job-radar-ingest-secret":INGEST_SECRET},json=job,timeout=30)
-    res.raise_for_status();print("Ingested O-HR",company,title,res.text[:250],flush=True)
+    today=date.today()
+    if deadline<today or not today-timedelta(days=30)<=published<=today:return False
+    c=re.search(r"公司名称\s+(.+?)\s+所在地\s+(.+?)(?:\s+投资方|\s+所属行业)",main)
+    loc=re.search(r"工作地点\s+(.+?)\s+招聘条件",main)
+    if not c or not loc or "苏州" not in loc.group(1):return False
+    company=c.group(1).strip();location=loc.group(1).strip()
+    if len(company)>100 or len(location)>80:return False
+    req=main.split("招聘条件（岗位要求）",1)[-1].split("工作内容（岗位职责）",1)[0]
+    desc=main.split("工作内容（岗位职责）",1)[-1].split("公司介绍",1)[0].split("基本信息",1)[0]
+    if not desc or not eligible(title,desc+req):return False
+    if re.search(r"应届毕业生|20\d{2}届|校园招聘|实习生",title+" "+req):return False
+    if re.search(r"外贸业务|外贸销售|开发海外客户|独立开发客户",desc):return False
+    # Salary is taken only from the heading area, never company recommendations.
+    heading=main.split("工作性质",1)[0].rsplit(title,1)[-1][:150]
+    sal=re.search(r"(\d+(?:\.\d+)?)\s*[~～\-]\s*(\d+(?:\.\d+)?)\s*K(?:\*\d+月)?",heading,re.I)
+    if sal and float(sal.group(2))<8:return False
+    salary=sal.group(0) if sal else ""
+    tags=["小众外企",size+"人","圆才网企业招聘","截止 "+deadline.isoformat()]
+    job=dict(company=company,title=title,location=location,salary=salary,category="订单管理/处理",tags=tags,description=desc[:4500],requirements=req[:4500],published_at=published.isoformat(),source_url=url,apply_url=url,source_name="圆才网",status="active",is_verified=True,content_hash=hashlib.sha256(("ohr|"+ident).encode()).hexdigest())
+    r=SESSION.post(SUPABASE_URL+"/functions/v1/ingest-job",headers={"apikey":ANON_KEY,"x-job-radar-ingest-secret":INGEST_SECRET},json=job,timeout=30)
+    r.raise_for_status();print("Ingested O-HR",company,title,r.text[:250],flush=True);return True
 if __name__=="__main__":
-    for target in TARGETS:
-        try: collect(*target)
-        except Exception as e: print("O-HR source unavailable",target[0],str(e),flush=True)
+    links=discover();count=0
+    for ident,title in list(links.items())[:60]:
+        try:count+=bool(collect(ident,title));time.sleep(0.75)
+        except Exception as e:print("O-HR detail unavailable",ident,str(e),flush=True)
+    print("O-HR discovery summary",len(links),"candidates;",count,"accepted",flush=True)
