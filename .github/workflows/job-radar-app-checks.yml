@@ -17,7 +17,11 @@ jobs:
         with:
           node-version: '22'
       - name: Check JavaScript syntax
-        run: node --check job-radar/app.js
+        run: |
+          node --check job-radar/app.js
+          node --check job-radar/leads.js
+          python -m json.tool job-radar/employers.json >/dev/null
+          python -m py_compile job-radar/collector/collect_employers.py
       - name: Check required resume studio controls
         run: |
           grep -q 'id="resumePdf"' job-radar/index.html
@@ -32,8 +36,10 @@ jobs:
           grep -q 'jr_application_records' job-radar/app.js
           grep -q 'data-status=' job-radar/app.js
           grep -q 'data-note=' job-radar/app.js
-          grep -q 'suzhou-job-radar-v13' job-radar/sw.js
+          grep -q 'suzhou-job-radar-v14' job-radar/sw.js
           grep -q 'source-directory' job-radar/index.html
+          grep -q 'id="leadForm"' job-radar/index.html
+          grep -q 'id="employerList"' job-radar/index.html
           python -m py_compile job-radar/collector/collect_chambers.py job-radar/collector/collect_ohr.py
       - name: Check no private resume profile is sent to remote services
         run: |
