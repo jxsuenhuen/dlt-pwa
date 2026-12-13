@@ -79,5 +79,32 @@
     "careers": "https://job-boards.greenhouse.io/viaphoton",
     "kind": "candidate",
     "checked": "2026-12-13"
+  },
+  {
+    "name": "fuba automotive",
+    "country": "德国",
+    "local": "苏州生产基地；官网称德国、中国、匈牙利合计400人",
+    "evidence": "https://www.fuba-automotive.com/en/careers/",
+    "careers": "https://www.fuba-automotive.com/en/careers/",
+    "kind": "candidate",
+    "checked": "2026-12-13"
+  },
+  {
+    "name": "SCHWEIZER Electronic",
+    "country": "德国",
+    "local": "苏州贸易子公司，由原代表处发展而来",
+    "evidence": "https://schweizer.ag/en/the-company/locations",
+    "careers": "https://schweizer.ag/en/careers",
+    "kind": "candidate",
+    "checked": "2026-12-13"
+  },
+  {
+    "name": "HMS Networks",
+    "country": "瑞典",
+    "local": "苏州园区销售与技术支持办公室；官网介绍当地3人团队，集团规模另行核实",
+    "evidence": "https://hms-nlw.sitefinity.cloud/work-at-hms/suzhou",
+    "careers": "https://cdn.hms-networks.com/open-positions",
+    "kind": "candidate",
+    "checked": "2026-12-13"
   }
 ]
