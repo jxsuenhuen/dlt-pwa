@@ -70,5 +70,14 @@
     "careers": "https://careers.vyncke.com/careers/",
     "kind": "candidate",
     "checked": "2026-12-13"
+  },
+  {
+    "name": "viaPhoton",
+    "country": "美国",
+    "local": "苏州招聘地点；企业规模待核验",
+    "evidence": "https://job-boards.greenhouse.io/viaphoton/jobs/4515153009",
+    "careers": "https://job-boards.greenhouse.io/viaphoton",
+    "kind": "candidate",
+    "checked": "2026-12-13"
   }
 ]
