@@ -69,10 +69,59 @@ def render():
         print("Rendered",term,"links",len(result),"shortlisted",len(found),flush=True)
     return dict(list(found.items())[:25])
 
+
+PERSONIO = "https://speedgoat.jobs.personio.com"
+def permitted(url):
+    from urllib.error import HTTPError
+    rules = RobotFileParser()
+    try:
+        with urlopen(Request("https://"+urlparse(url).netloc+"/robots.txt",
+                             headers={"User-Agent":"SuzhouJobRadar/1.0"}),timeout=10) as r:
+            rules.parse(r.read().decode("utf8","replace").splitlines())
+    except HTTPError as err:
+        if err.code != 404: raise
+        rules.parse([])
+    return all(rules.can_fetch(ua,url) for ua in ("SuzhouJobRadar","*"))
+
+def employer_pages():
+    ids = set()
+    for url in [PERSONIO+"/?language=en","https://liya.solutions/careers/",
+                "https://careers.vyncke.com/careers/","https://www.sympatec.com/en/sympatec/careers/"]:
+        try:
+            if not permitted(url):
+                print("Skipped by robots",url)
+                continue
+            cli("open",url)
+            time.sleep(4)
+            data = json.loads(cli("--json","eval", """(() => ({
+              origin:location.origin, size:document.body.innerText.length,
+              links:[...document.links].filter(a=>a.getClientRects().length &&
+                /Suzhou|苏州|Kunshan|昆山|太仓|Taicang/i.test((a.closest('tr,li,article')||a.parentElement).innerText.slice(0,600)))
+                .slice(0,60).map(a=>[a.href,a.innerText.trim().slice(0,160)])
+            }))()"""))["data"]["result"]
+            if urlparse(data["origin"]).netloc != urlparse(url).netloc: continue
+            print("Employer rendered",url,"chars",data["size"],"local links",len(data["links"]),flush=True)
+            for href,title in data["links"]:
+                p=urlparse(href)
+                if p.scheme!="https" or p.netloc!=urlparse(url).netloc: continue
+                if not (eligible(title) or DOMAIN.search(title) and SUPPORT.search(title)): continue
+                print("Reviewable link",ascii(p.path)[:180],flush=True)
+                if url.startswith(PERSONIO) and re.fullmatch(r"/job/[0-9]{4,10}/?",p.path):
+                    ids.add(p.path.strip("/").split("/")[-1])
+        except Exception as exc:
+            print("Employer unavailable",url,type(exc).__name__,str(exc)[:120],flush=True)
+    return sorted(ids)[:8]
+
 if __name__ == "__main__":
     try:
-        jobs = render()
+        ids = employer_pages()
+        try:
+            jobs = render()
+        except Exception as exc:
+            print("O-HR unavailable",type(exc).__name__)
+            jobs = {}
         with open(os.environ["GITHUB_OUTPUT"],"a") as out:
+            print("personio="+",".join(ids),file=out)
             print("jobs="+json.dumps(jobs,ensure_ascii=True),file=out)
     finally:
         cli("close")

@@ -10,6 +10,24 @@ def ingest(company,title,url,desc,req,tags,date=None,location="苏州"):
     r=SESSION.post(SUPABASE_URL+"/functions/v1/ingest-job",headers={"apikey":ANON_KEY,"x-job-radar-ingest-secret":INGEST_SECRET},json=job,timeout=30)
     r.raise_for_status()
     print("Ingested",company,title,flush=True)
+def discovered_personio():
+    import os
+    for ident in set(os.getenv("PERSONIO_IDS","").split(",")):
+        if not re.fullmatch(r"[0-9]{4,10}",ident) or ident=="2670489":continue
+        url="https://speedgoat.jobs.personio.com/job/"+ident
+        r=SESSION.get(url+"?language=en",timeout=20,allow_redirects=False)
+        if r.status_code!=200:continue
+        soup=BeautifulSoup(r.text,"html.parser")
+        h=soup.find("h1")
+        if not h:continue
+        title=h.get_text(" ",strip=True)
+        t=soup.get_text(" ",strip=True)
+        if not re.search(r"\bSuzhou\b|苏州",t[:600],re.I) or len(title)>130:continue
+        if re.search(r"no longer available|position has been filled|expired|internship|business development",t,re.I):continue
+        if not re.search(r"order (management|entry|processing|fulfillment|tracking)|customer orders",t,re.I):continue
+        if not any("apply for this job" in a.get_text(" ",strip=True).lower() for a in soup.select("a[href],button:not([disabled])")):continue
+        ingest("Speedgoat（瑞士）",title,url,t,"详见英文职位详情",["小众外企","企业官方招聘","浏览器发现"])
+
 def speedgoat():
     url="https://speedgoat.jobs.personio.com/job/2670489"
     r=SESSION.get(url,timeout=30);r.raise_for_status()
@@ -44,6 +62,6 @@ def datwyler():
     if re.search(r"job is no longer available|position has been filled",t,re.I): return
     ingest("Datwyler（瑞士）","Senior Specialist - Customer Service & Inside Sales",url,t.split("Senior Specialist - Customer Service & Inside Sales",1)[-1],"详见官网",["欧洲细分行业外企","大型外企","企业官方招聘","多地招聘"],"2026-11-26","苏州 / 无锡 / 上海（官网列示）")
 if __name__=="__main__":
-    for fn in [speedgoat,liya]:
+    for fn in [speedgoat,liya,discovered_personio]:
         try: fn()
         except Exception as e: print(fn.__name__,str(e),flush=True)
