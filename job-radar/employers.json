@@ -143,5 +143,115 @@
     "careers": "https://ishigaki.de/en/about-us/",
     "kind": "candidate",
     "checked": "2026-12-13"
+  },
+  {
+    "name": "Bihl+Wiedemann",
+    "country": "德国",
+    "local": "太仓自动化子公司",
+    "evidence": "https://www.bihl-wiedemann.de/en/contact/worldwide",
+    "careers": "https://www.bihl-wiedemann.de/eu/career/job-openings",
+    "kind": "candidate",
+    "checked": "2026-12-13",
+    "career_status": "public_page",
+    "size_status": "pending"
+  },
+  {
+    "name": "Achenbach Asia Pacific",
+    "country": "德国",
+    "local": "太仓亚太服务和制造机构",
+    "evidence": "https://www.achenbach.cn/en/company/",
+    "careers": "https://www.achenbach.cn/en/career/",
+    "kind": "candidate",
+    "checked": "2026-12-13",
+    "career_status": "public_page",
+    "size_status": "pending"
+  },
+  {
+    "name": "Bürkle Lamination Technologies",
+    "country": "德国",
+    "local": "太仓生产及业务团队，官网介绍200余人",
+    "evidence": "https://www.bl.tech/int-en/company/career/buerkle-taicang",
+    "careers": "https://www.bl.tech/int-en/company/career",
+    "kind": "candidate",
+    "checked": "2026-12-13",
+    "career_status": "public_page",
+    "size_status": "pending"
+  },
+  {
+    "name": "norelem",
+    "country": "德国",
+    "local": "太仓贸易公司",
+    "evidence": "https://www.norelem-china.com/en/Company/locations.html",
+    "careers": "https://www.norelem-china.com/en/Company/locations.html",
+    "kind": "candidate",
+    "checked": "2026-12-13",
+    "career_status": "not_identified",
+    "size_status": "pending"
+  },
+  {
+    "name": "SBN Bearings",
+    "country": "德国",
+    "local": "太仓分支、采购仓储及交付服务中心",
+    "evidence": "https://www.germancentretaicang.com/en/tenant-overview/tenant-profiles/",
+    "careers": "https://sbn.de/en/company/",
+    "kind": "candidate",
+    "checked": "2026-12-13",
+    "career_status": "public_page",
+    "size_status": "pending"
+  },
+  {
+    "name": "datadirect",
+    "country": "德国",
+    "local": "太仓信息技术服务机构",
+    "evidence": "https://www.germancentretaicang.com/en/tenant-overview/tenant-profiles/",
+    "careers": "https://www.germancentretaicang.com/en/tenant-overview/tenant-profiles/",
+    "kind": "candidate",
+    "checked": "2026-12-13",
+    "career_status": "not_identified",
+    "size_status": "pending"
+  },
+  {
+    "name": "Rühl Puromer",
+    "country": "德国",
+    "local": "太仓德国中心租户名录；集团介绍100人",
+    "evidence": "https://www.germancentretaicang.com/en/tenant-overview/tenant-profiles/",
+    "careers": "https://www.germancentretaicang.com/en/tenant-overview/tenant-profiles/",
+    "kind": "candidate",
+    "checked": "2026-12-13",
+    "career_status": "not_identified",
+    "size_status": "pending"
+  },
+  {
+    "name": "ITOKI Market Space",
+    "country": "日本",
+    "local": "太仓代表处；集团规模另行核验",
+    "evidence": "https://www.germancentretaicang.com/en/tenant-overview/tenant-profiles/",
+    "careers": "https://www.itoki.jp/en/company/recruit/group/",
+    "kind": "candidate",
+    "checked": "2026-12-13",
+    "career_status": "public_page",
+    "size_status": "pending"
+  },
+  {
+    "name": "JFM Trading",
+    "country": "韩国",
+    "local": "太仓贸易公司",
+    "evidence": "https://www.germancentretaicang.com/en/tenant-overview/tenant-profiles/",
+    "careers": "https://www.germancentretaicang.com/en/tenant-overview/tenant-profiles/",
+    "kind": "candidate",
+    "checked": "2026-12-13",
+    "career_status": "not_identified",
+    "size_status": "pending"
+  },
+  {
+    "name": "Intelligent Automotive Controllers",
+    "country": "德国",
+    "local": "太仓租户；外资关系和规模需复核",
+    "evidence": "https://www.germancentretaicang.com/en/tenant-overview/tenant-profiles/",
+    "careers": "https://www.germancentretaicang.com/en/tenant-overview/tenant-profiles/",
+    "kind": "candidate",
+    "checked": "2026-12-13",
+    "career_status": "not_identified",
+    "size_status": "pending"
   }
 ]
