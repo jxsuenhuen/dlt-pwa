@@ -35,6 +35,9 @@ def scan(e):
 if __name__=="__main__":
     entries=json.loads((Path(__file__).resolve().parents[1]/"employers.json").read_text(encoding="utf-8"))
     for e in entries:
+        if e.get("career_status")=="not_identified":
+            print("CAREER_PAGE_PENDING",e["name"],flush=True)
+            continue
         if e["kind"]=="known":continue
         try:scan(e)
         except requests.RequestException as exc:print("EMPLOYER",e["name"],"unavailable",str(exc),flush=True)
