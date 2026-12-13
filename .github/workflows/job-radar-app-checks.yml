@@ -32,7 +32,7 @@ jobs:
           grep -q 'jr_application_records' job-radar/app.js
           grep -q 'data-status=' job-radar/app.js
           grep -q 'data-note=' job-radar/app.js
-          grep -q 'suzhou-job-radar-v9' job-radar/sw.js
+          grep -q 'suzhou-job-radar-v10' job-radar/sw.js
       - name: Check no private resume profile is sent to remote services
         run: |
           ! grep -E 'fetch\([^)]*resume|functions/v1/.+resume' job-radar/app.js
