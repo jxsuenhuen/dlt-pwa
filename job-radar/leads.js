@@ -31,26 +31,36 @@
  render();
  async function loadEmployers(){
    const target=$("#employerList");
-   const urls=["./employers.json?v=20261213-1","https://raw.githubusercontent.com/jxsuenhuen/dlt-pwa/main/job-radar/employers.json"];
-   let lastError="未知错误",data=null;
+   if(!target)return;
+   target.replaceChildren(el("p","正在连接企业库…"));
+   const urls=[
+     "./employers.json?v=20261213-2",
+     "https://cdn.jsdelivr.net/gh/jxsuenhuen/dlt-pwa@main/job-radar/employers.json",
+     "https://raw.githubusercontent.com/jxsuenhuen/dlt-pwa/main/job-radar/employers.json"
+   ];
+   let lastError="请求超时或网络连接失败",data=null;
    for(const url of urls){
+     const controller=new AbortController();
+     const timer=setTimeout(()=>controller.abort(),6000);
      try{
-       const res=await fetch(url,{cache:"no-store",headers:{"Accept":"application/json"}});
-       if(!res.ok)throw Error("HTTP "+res.status+" · "+url);
+       const res=await fetch(url,{cache:"no-store",headers:{"Accept":"application/json"},signal:controller.signal});
+       if(!res.ok)throw Error("HTTP "+res.status);
        const body=await res.text();
-       try{data=JSON.parse(body)}catch(_){throw Error("返回内容不是有效 JSON · "+url)}
-       if(!Array.isArray(data))throw Error("企业库格式不正确 · "+url);
-       break;
-     }catch(err){lastError=err&&err.message?err.message:String(err)}
+       let parsed;try{parsed=JSON.parse(body)}catch(_){throw Error("服务器返回的内容不是有效 JSON")}
+       if(!Array.isArray(parsed))throw Error("企业库数据格式不正确");
+       data=parsed;break;
+     }catch(err){
+       lastError=err&&err.name==="AbortError"?"连接超时（6秒）":(err&&err.message?err.message:String(err));
+     }finally{clearTimeout(timer)}
    }
    if(!data){
-     target.replaceChildren(el("p","企业库加载失败："+lastError+"。这不一定是本机网络问题；可先查看岗位列表，稍后重试。"));
+     target.replaceChildren(el("p","企业库暂时无法读取："+lastError+"。岗位列表不受影响。请稍后点击重试。"));
      const retry=el("button","重新加载企业库");retry.type="button";retry.onclick=loadEmployers;target.append(retry);return;
    }
    target.replaceChildren(el("p","已收录 "+data.length+" 家企业；企业存在不代表目前招聘。"));
    for(const e of data){
      const card=el("article");card.className="history-item";
-     card.append(el("b",e.name+" · "+e.country),el("small",e.local+" · "+(e.kind==="known"?"已接入指定岗位监测":"候选企业，规模及职位待核验")));
+     card.append(el("b",(e.name||"未命名企业")+" · "+(e.country||"国家待核实")),el("small",(e.local||"苏州机构信息待核实")+" · "+(e.kind==="known"?"已接入指定岗位监测":"候选企业，规模及职位待核验")));
      if(cleanUrl(e.evidence))card.append(link(e.evidence,"苏州机构依据 ↗"));
      if(cleanUrl(e.careers))card.append(link(e.careers,"官方招聘页面 ↗"));
      target.append(card)
