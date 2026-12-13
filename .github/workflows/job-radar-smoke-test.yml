@@ -17,6 +17,8 @@ jobs:
         run: |
           test -s job-radar/index.html
           grep -q '苏州职聘雷达' job-radar/index.html
+          grep -q 'm.liepin.com/city-suzhou' job-radar/index.html
+          grep -q '<option>猎聘</option>' job-radar/index.html
           ! grep -q '大乐透' job-radar/index.html
           grep -Eq 'vapidPublicKey: "[A-Za-z0-9_-]{80,}"' job-radar/config.js
       - name: Check published page
