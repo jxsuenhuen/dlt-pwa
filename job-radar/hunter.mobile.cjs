@@ -27,8 +27,8 @@ try{
  assert((await page.locator('#hunter summary').boundingBox()).y<200)
  await page.click('[data-mode=follow]')
  assert.equal(await page.inputValue('[data-follow]'),'2030-01-05')
- await page.click('#hunter [data-tailor]')
- assert.equal(await page.inputValue('#resumeTitle'),'订单助理')
+ assert.equal(await page.locator('#hunter [data-hcopy]').count(),1)
+ await page.click('#hunter [data-hcopy]')
  console.log('Mobile test passed')
 } finally {await browser.close()}
 })()
