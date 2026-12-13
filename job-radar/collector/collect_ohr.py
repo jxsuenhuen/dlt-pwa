@@ -1,6 +1,8 @@
 """Discover recent, small foreign employer listings from public O-HR pages."""
 from datetime import date,timedelta
 from urllib.parse import urljoin,urlparse
+import os
+from browser_ohr import merge
 import hashlib,re,time
 from bs4 import BeautifulSoup
 from collect_alfalaval import SESSION,SUPABASE_URL,ANON_KEY,INGEST_SECRET
@@ -34,12 +36,15 @@ def discover():
             print("O-HR search",keyword,"cumulative candidates",len(links),flush=True)
             time.sleep(2)
         except RateLimited as e:
-            print("O-HR search stopped:",str(e),flush=True);return {}
+            print("O-HR search stopped:",str(e),flush=True);return None
         except Exception as e: print("O-HR search unavailable",keyword,str(e),flush=True)
     return links
-def collect(ident,title):
+def collect(ident,title,rendered=False):
     url=BASE+"/recruit/job/detail/"+ident
     soup=page(url);t=compact(soup.get_text(" ",strip=True))
+    if rendered:
+        heading=t.split("工作性质",1)[0][:600]
+        if title not in heading or re.search(r"职位已关闭|停止招聘|职位已过期|已下架|已招满",t.split("相似职位",1)[0]):return False
     # All evidence is restricted to the actual posting before related vacancies.
     main=t.split("相似职位",1)[0]
     if not all(k in main for k in ("外商独资、外企办事处","投简历","招聘条件","工作内容","公司名称")): return False
@@ -71,9 +76,14 @@ def collect(ident,title):
     r=SESSION.post(SUPABASE_URL+"/functions/v1/ingest-job",headers={"apikey":ANON_KEY,"x-job-radar-ingest-secret":INGEST_SECRET},json=job,timeout=30)
     r.raise_for_status();print("Ingested O-HR",company,title,r.text[:250],flush=True);return True
 if __name__=="__main__":
-    links=discover();count=0
-    for ident,title in list(links.items())[:60]:
-        try:count+=bool(collect(ident,title));time.sleep(2)
+    static=discover()
+    if static is None: raise SystemExit(0)
+    links=merge(static,os.getenv("OHR_RENDERED"))
+    print("O-HR extra rendered IDs",len(links)-len(static),flush=True)
+    queue=list(static.items())[:60]+[(k,v) for k,v in links.items() if k not in static]
+    count=0
+    for ident,title in queue:
+        try:count+=bool(collect(ident,title,ident not in static));time.sleep(2)
         except RateLimited as e:
             print("O-HR detail scan stopped:",str(e),flush=True);break
         except Exception as e:print("O-HR detail unavailable",ident,str(e),flush=True)
