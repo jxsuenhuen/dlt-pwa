@@ -1,11 +1,11 @@
 """Monitor explicitly verified niche employer career pages."""
-from role_filter import eligible
+from role_filter import eligible,niche_employer
 import hashlib,re
 from bs4 import BeautifulSoup
 from collect_alfalaval import SESSION,SUPABASE_URL,ANON_KEY,INGEST_SECRET
 def ingest(company,title,url,desc,req,tags,date=None,location="苏州"):
     job=dict(company=company,title=title,location=location,salary="",category="订单管理/处理",tags=tags,description=desc[:4500],requirements=req[:4500],published_at=date,source_url=url,apply_url=url,source_name=company+" 官方招聘",status="active",is_verified=True,content_hash=hashlib.sha256((company+"|"+title+"|"+url).encode()).hexdigest())
-    if not eligible(title,desc+" "+req):
+    if not niche_employer(company,tags) or not eligible(title,desc+" "+req):
         print("Excluded by role policy",title,flush=True);return
     r=SESSION.post(SUPABASE_URL+"/functions/v1/ingest-job",headers={"apikey":ANON_KEY,"x-job-radar-ingest-secret":INGEST_SECRET},json=job,timeout=30)
     r.raise_for_status()
@@ -44,6 +44,6 @@ def datwyler():
     if re.search(r"job is no longer available|position has been filled",t,re.I): return
     ingest("Datwyler（瑞士）","Senior Specialist - Customer Service & Inside Sales",url,t.split("Senior Specialist - Customer Service & Inside Sales",1)[-1],"详见官网",["欧洲细分行业外企","大型外企","企业官方招聘","多地招聘"],"2026-11-26","苏州 / 无锡 / 上海（官网列示）")
 if __name__=="__main__":
-    for fn in [speedgoat,liya,datwyler]:
+    for fn in [speedgoat,liya]:
         try: fn()
         except Exception as e: print(fn.__name__,str(e),flush=True)
