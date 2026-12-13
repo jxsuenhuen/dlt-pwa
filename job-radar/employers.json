@@ -93,7 +93,7 @@
     "name": "SCHWEIZER Electronic",
     "country": "德国",
     "local": "苏州贸易子公司，由原代表处发展而来",
-    "evidence": "https://schweizer.ag/cn/",
+    "evidence": "https://schweizer.ag/en/the-company/locations",
     "careers": "https://schweizer.ag/cn/%E6%8B%9B%E8%B4%A4%E7%BA%B3%E5%A3%AB",
     "kind": "candidate",
     "checked": "2026-12-13"
@@ -102,7 +102,7 @@
     "name": "HMS Networks",
     "country": "瑞典",
     "local": "苏州园区销售与技术支持办公室；官网介绍当地3人团队，集团规模另行核实",
-    "evidence": "https://hms-nlw.sitefinity.cloud/work-at-hms/suzhou",
+    "evidence": "https://cdn.hms-networks.com/work-at-hms/suzhou",
     "careers": "https://cdn.hms-networks.com/open-positions",
     "kind": "candidate",
     "checked": "2026-12-13"
@@ -113,6 +113,34 @@
     "local": "常熟高新区销售及生产机构；集团规模待核验",
     "evidence": "https://www.salzautomation.de/en/contact",
     "careers": "https://www.salzautomation.de/en/contact",
+    "kind": "candidate",
+    "checked": "2026-12-13"
+  },
+  {
+    "name": "NOFFZ Technologies",
+    "country": "德国",
+    "local": "苏州子公司；官网称全球200余名员工",
+    "evidence": "https://www.noffz.com/en/contact/locations/",
+    "careers": "https://www.noffz.com/en/career/experienced-professionals-career-changers/",
+    "kind": "candidate",
+    "size_evidence": "https://www.noffz.com/en/career/",
+    "checked": "2026-12-13"
+  },
+  {
+    "name": "4a manufacturing",
+    "country": "奥地利",
+    "local": "太仓制造机构；规模及本地岗位待核验",
+    "evidence": "https://www.4a-manufacturing.cn/",
+    "careers": "https://4a.at/en/jobs/",
+    "kind": "candidate",
+    "checked": "2026-12-13"
+  },
+  {
+    "name": "Ishigaki",
+    "country": "日本",
+    "local": "苏州环保设备子公司；集团及本地规模待核验",
+    "evidence": "https://ishigaki.de/en/about-us/",
+    "careers": "https://ishigaki.de/en/about-us/",
     "kind": "candidate",
     "checked": "2026-12-13"
   }
