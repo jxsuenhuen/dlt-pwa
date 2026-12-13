@@ -42,8 +42,7 @@ jobs:
           grep -q 'id="employerList"' job-radar/index.html
           grep -q 'const data=' job-radar/leads.js
           grep -q 'leads.js?v=20261213-4' job-radar/index.html
-          grep -q 'cdn.jsdelivr.net/gh/jxsuenhuen/dlt-pwa' job-radar/leads.js
-          grep -q 'leads.js?v=20261213-4' job-radar/index.html
+          node -e 'const fs=require("fs"), assert=require("assert"); const src=fs.readFileSync("job-radar/leads.js","utf8"); const match=src.match(/const data=(\[.*\]);/); assert(match,"missing bundled employers"); assert.deepStrictEqual(JSON.parse(match[1]),JSON.parse(fs.readFileSync("job-radar/employers.json","utf8")));'
           python -m py_compile job-radar/collector/collect_chambers.py job-radar/collector/collect_ohr.py
       - name: Check no private resume profile is sent to remote services
         run: |
