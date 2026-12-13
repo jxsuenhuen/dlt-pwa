@@ -7,6 +7,7 @@ on:
     branches: [main]
     paths:
       - 'job-radar/collector/**'
+      - 'job-radar/employers.json'
       - '.github/workflows/job-radar-collector.yml'
 permissions:
   contents: read
@@ -33,3 +34,4 @@ jobs:
           python job-radar/collector/collect_niche.py
           python job-radar/collector/collect_ohr.py
           python job-radar/collector/collect_chambers.py
+          python job-radar/collector/collect_employers.py
