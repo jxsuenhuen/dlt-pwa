@@ -31,6 +31,3 @@ jobs:
           python job-radar/collector/role_filter.py
           python job-radar/collector/collect_niche.py
           python job-radar/collector/collect_ohr.py
-          python job-radar/collector/collect_alfalaval.py || echo 'Alfa Laval source unavailable'
-          python job-radar/collector/collect_workday.py
-          python job-radar/collector/collect_smartrecruiters.py
