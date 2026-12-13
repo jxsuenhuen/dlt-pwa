@@ -1,9 +1,12 @@
 """Monitor explicitly verified niche employer career pages."""
+from role_filter import eligible
 import hashlib,re
 from bs4 import BeautifulSoup
 from collect_alfalaval import SESSION,SUPABASE_URL,ANON_KEY,INGEST_SECRET
 def ingest(company,title,url,desc,req,tags,date=None,location="苏州"):
     job=dict(company=company,title=title,location=location,salary="",category="订单管理/处理",tags=tags,description=desc[:4500],requirements=req[:4500],published_at=date,source_url=url,apply_url=url,source_name=company+" 官方招聘",status="active",is_verified=True,content_hash=hashlib.sha256((company+"|"+title+"|"+url).encode()).hexdigest())
+    if not eligible(title,desc+" "+req):
+        print("Excluded by role policy",title,flush=True);return
     r=SESSION.post(SUPABASE_URL+"/functions/v1/ingest-job",headers={"apikey":ANON_KEY,"x-job-radar-ingest-secret":INGEST_SECRET},json=job,timeout=30)
     r.raise_for_status()
     print("Ingested",company,title,flush=True)
