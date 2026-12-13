@@ -7,7 +7,7 @@ from collect_alfalaval import SESSION,SUPABASE_URL,ANON_KEY,INGEST_SECRET
 from role_filter import eligible,niche_employer
 
 BASE="https://www.o-hr.com"
-KEYWORDS=["订单","SAP","ERP","商务助理","销售助理","订单专员","客服专员","采购助理","运营专员","assistant","specialist"]
+KEYWORDS=["订单","SAP","ERP","商务助理","销售助理","订单专员","客服专员","采购助理","运营专员","供应链助理","供应链专员","物流协调","Supply Chain Assistant","assistant","specialist"]
 TITLE=re.compile(r"订单|SAP|ERP|助理|专员|跟单|assistant|specialist|coordinator",re.I)
 def page(url,params=None):
     r=SESSION.get(url,params=params,timeout=25)
