@@ -1,4 +1,5 @@
 """Discover active jobs from employer-operated Workday career sites."""
+from role_filter import eligible
 import hashlib
 import re
 from urllib.parse import urljoin
@@ -39,7 +40,7 @@ def collect(company,host,site):
                 url=info.get("externalUrl") or base+"/"+site+path
                 if not url.startswith(base+"/"): continue
                 desc=BeautifulSoup(info.get("jobDescription",""),"html.parser").get_text(" ",strip=True)
-                if not desc: continue
+                if not desc or not eligible(title,desc): continue
                 date=info.get("startDate","")
                 job={"company":company,"title":title,"location":loc,"salary":"","category":"订单管理/处理" if re.search("order|订单|跟单",title,re.I) else "客户服务/销售支持","tags":["企业官方招聘","外企"],"description":desc[:4500],"requirements":"","published_at":date[:10] if re.match(r"^\d{4}-\d{2}-\d{2}",date) else None,"source_url":url,"apply_url":url,"source_name":company+" Workday","status":"active","is_verified":True,"content_hash":hashlib.sha256((host+"|"+path).encode()).hexdigest()}
                 result=SESSION.post(SUPABASE_URL+"/functions/v1/ingest-job",headers={"apikey":ANON_KEY,"x-job-radar-ingest-secret":INGEST_SECRET},json=job,timeout=30)
