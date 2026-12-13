@@ -1,0 +1,74 @@
+[
+  {
+    "name": "Speedgoat",
+    "country": "瑞士",
+    "local": "苏州办公室",
+    "evidence": "https://speedgoat.jobs.personio.com/job/2670489",
+    "careers": "https://speedgoat.jobs.personio.com/",
+    "kind": "known",
+    "checked": "2026-12-13"
+  },
+  {
+    "name": "Liya Solutions",
+    "country": "加拿大",
+    "local": "苏州采购贸易公司",
+    "evidence": "https://liya.solutions/careers/",
+    "careers": "https://liya.solutions/careers/",
+    "kind": "known",
+    "checked": "2026-12-13"
+  },
+  {
+    "name": "Wachendorff Automation",
+    "country": "德国",
+    "local": "苏州销售办事处",
+    "evidence": "https://www.wachendorff-automation.com/wachendorff-automation-china/",
+    "careers": "https://www.wachendorff-automation.com/wachendorff/career/training-studies-and-professional-experience/",
+    "kind": "candidate",
+    "checked": "2026-12-13"
+  },
+  {
+    "name": "iNOEX",
+    "country": "德国",
+    "local": "苏州新办公室",
+    "evidence": "https://www.inoex.com/news/detail/inoex-opens-new-office-in-suzhou-expanding-its-presence-and-services-in-china",
+    "careers": "https://www.inoex.com/company/career",
+    "kind": "candidate",
+    "checked": "2026-12-13"
+  },
+  {
+    "name": "SMT Wertheim",
+    "country": "德国",
+    "local": "苏州分支；总部官网称逾150人",
+    "evidence": "https://www.smt-wertheim.de/en/news/detail/smt-opens-branch-in-china",
+    "careers": "https://www.smt-wertheim.de/unternehmen-karriere/karriere",
+    "kind": "candidate",
+    "checked": "2026-12-13"
+  },
+  {
+    "name": "Sympatec",
+    "country": "德国",
+    "local": "中国总部位于苏州",
+    "evidence": "https://www.sympatec.com/en/contact/suzhou",
+    "careers": "https://www.sympatec.com/en/sympatec/careers/",
+    "kind": "candidate",
+    "checked": "2026-12-13"
+  },
+  {
+    "name": "STÜBBE",
+    "country": "德国",
+    "local": "苏州销售子公司",
+    "evidence": "https://www.stuebbe.cn/en/service/contact-support/",
+    "careers": "https://www.stuebbe.cn/en/company/career/",
+    "kind": "candidate",
+    "checked": "2026-12-13"
+  },
+  {
+    "name": "VYNCKE",
+    "country": "比利时",
+    "local": "苏州小团队办公室",
+    "evidence": "https://careers.vyncke.com/locations/",
+    "careers": "https://careers.vyncke.com/careers/",
+    "kind": "candidate",
+    "checked": "2026-12-13"
+  }
+]
