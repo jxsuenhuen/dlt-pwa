@@ -1,10 +1,10 @@
 """Read public ATS feeds for employers already in the Suzhou watchlist.
-Only reviewed, niche employers may be ingested; other results are reviewable leads.
+This discovery task only produces reviewable leads; no ingestion or notifications.
 No private APIs, login, or application submission.
 """
 import hashlib,json,re,time,html
 from pathlib import Path
-from urllib.parse import urlparse,urljoin
+from urllib.parse import urlparse,urljoin,parse_qs
 from xml.etree import ElementTree as ET
 from urllib.robotparser import RobotFileParser
 from bs4 import BeautifulSoup
@@ -21,7 +21,10 @@ def iso(s):
     return s if re.fullmatch(r"\d{4}-\d{2}-\d{2}",s) else None
 def provider(url):
     u=urlparse(url); host=u.hostname or ""; parts=u.path.strip("/").split("/")
-    if host in ("boards.greenhouse.io","job-boards.greenhouse.io") and parts and TOKEN.fullmatch(parts[0]):return ("greenhouse",parts[0],"")
+    if host in ("boards.greenhouse.io","job-boards.greenhouse.io","boards.eu.greenhouse.io","job-boards.eu.greenhouse.io"):
+        region="eu" if ".eu." in host else ""
+        token=parse_qs(u.query).get("for",[""])[0] if parts[0]=="embed" else parts[0]
+        if token and TOKEN.fullmatch(token):return ("greenhouse",token,region)
     if host in ("jobs.lever.co","jobs.eu.lever.co") and parts and TOKEN.fullmatch(parts[0]):return ("lever",parts[0],"eu" if host=="jobs.eu.lever.co" else "")
     if re.fullmatch(r"[a-z0-9-]+\.jobs\.personio\.(com|de)",host):return ("personio",host,"")
     return None
@@ -34,7 +37,8 @@ def row(ident,title,location,desc,url,apply=None,date=None):
 def fetch(board):
     system,token,region=board
     if system=="greenhouse":
-        data=get("https://boards-api.greenhouse.io/v1/boards/"+token+"/jobs",params={"content":"true"}).json()
+        base="https://boards-api.eu.greenhouse.io" if region=="eu" else "https://boards-api.greenhouse.io"
+        data=get(base+"/v1/boards/"+token+"/jobs",params={"content":"true"}).json()
         if not isinstance(data.get("jobs"),list):raise ValueError("invalid Greenhouse feed")
         for j in data["jobs"]:
             yield row(j.get("id"),j.get("title"),(j.get("location") or {}).get("name"),j.get("content"),j.get("absolute_url"))
@@ -73,12 +77,13 @@ def boards(e):
     direct=provider(r.url)
     found={direct} if direct else set()
     soup=BeautifulSoup(r.text,"html.parser")
-    for a in soup.select("a[href],iframe[src]"):
+    for a in soup.select("a[href],iframe[src],script[src]"):
         b=provider(urljoin(r.url,a.get("href") or a.get("src")))
         if b:found.add(b)
     return sorted(found)[:3]
 def process(e,b):
     seen=matched=0
+    leads=[]
     for j in fetch(b):
         seen+=1
         if not j["ident"] or not CITY.search(j["location"]) or not eligible(j["title"],j["desc"]):continue
@@ -86,10 +91,14 @@ def process(e,b):
         matched+=1
         # Use established dedicated collectors for existing employers; do not duplicate their records.
         # Unreviewed employer size or ownership must never trigger a notification.
+        leads.append({**j,"company":e["name"],"provider":b[0],"review_status":"pending","employer_evidence":e["evidence"]})
         print("ATS_LEAD",e["name"],b[0],j["title"],j["location"],j["url"],flush=True)
     print("ATS_SCAN",e["name"],b[0],"published",seen,"matching leads",matched,flush=True)
+    return {"company":e["name"],"provider":b[0],"status":"ok","published":seen,"matched":matched,"leads":leads}
 def tests():
     assert provider("https://job-boards.greenhouse.io/acme/jobs/123")==("greenhouse","acme","")
+    assert provider("https://boards.greenhouse.io/embed/job_board?for=acme")==("greenhouse","acme","")
+    assert provider("https://job-boards.eu.greenhouse.io/acme/jobs/123")==("greenhouse","acme","eu")
     assert provider("https://jobs.eu.lever.co/acme/123")==("lever","acme","eu")
     assert provider("https://speedgoat.jobs.personio.com/job/2670489")==("personio","speedgoat.jobs.personio.com","")
     assert provider("https://example.com/jobs/lever")==None
@@ -98,10 +107,22 @@ def tests():
 if __name__=="__main__":
     tests()
     entries=json.loads((Path(__file__).resolve().parents[1]/"employers.json").read_text(encoding="utf-8"))
+    report=[]
     for e in entries:
         try:
             bs=boards(e)
-            if not bs:print("ATS_SCAN",e["name"],"no supported public board identified",flush=True)
-            for b in bs:process(e,b);time.sleep(3)
-        except Exception as exc:print("ATS_SCAN",e["name"],"unavailable",type(exc).__name__,str(exc)[:220],flush=True)
+            if not bs:
+                print("ATS_SCAN",e["name"],"no supported public board identified",flush=True)
+                report.append({"company":e["name"],"status":"no_supported_board"})
+            for b in bs:
+                try:report.append(process(e,b))
+                except Exception as exc:
+                    print("ATS_SCAN",e["name"],b[0],"unavailable",type(exc).__name__,str(exc)[:220],flush=True)
+                    report.append({"company":e["name"],"provider":b[0],"status":"unavailable","error":type(exc).__name__})
+                time.sleep(3)
+        except Exception as exc:
+            print("ATS_SCAN",e["name"],"unavailable",type(exc).__name__,str(exc)[:220],flush=True)
+            report.append({"company":e["name"],"status":"unavailable","error":type(exc).__name__})
         time.sleep(3)
+    from datetime import datetime,timezone
+    Path("ats-discovery.json").write_text(json.dumps({"scanned_at":datetime.now(timezone.utc).isoformat(),"review_only":True,"results":report},ensure_ascii=False,indent=2),encoding="utf-8")
