@@ -36,5 +36,7 @@ jobs:
         if: always()
         with:
           name: job-radar-public-ats-scan
-          path: ats-discovery.log
+          path: |
+            ats-discovery.log
+            ats-discovery.json
           retention-days: 14
