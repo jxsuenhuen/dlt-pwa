@@ -4,7 +4,7 @@ from urllib.parse import urljoin,urlparse
 import hashlib,re,time
 from bs4 import BeautifulSoup
 from collect_alfalaval import SESSION,SUPABASE_URL,ANON_KEY,INGEST_SECRET
-from role_filter import eligible
+from role_filter import eligible,niche_employer
 
 BASE="https://www.o-hr.com"
 KEYWORDS=["订单","SAP","ERP","商务助理","销售助理","订单专员","客服专员","采购助理","运营专员","assistant","specialist"]
@@ -61,6 +61,7 @@ def collect(ident,title):
     if sal and float(sal.group(2))<8:return False
     salary=sal.group(0) if sal else ""
     tags=["小众外企",size+"人","圆才网企业招聘","截止 "+deadline.isoformat()]
+    if not niche_employer(company,tags): return False
     job=dict(company=company,title=title,location=location,salary=salary,category="订单管理/处理",tags=tags,description=desc[:4500],requirements=req[:4500],published_at=published.isoformat(),source_url=url,apply_url=url,source_name="圆才网",status="active",is_verified=True,content_hash=hashlib.sha256(("ohr|"+ident).encode()).hexdigest())
     r=SESSION.post(SUPABASE_URL+"/functions/v1/ingest-job",headers={"apikey":ANON_KEY,"x-job-radar-ingest-secret":INGEST_SECRET},json=job,timeout=30)
     r.raise_for_status();print("Ingested O-HR",company,title,r.text[:250],flush=True);return True
