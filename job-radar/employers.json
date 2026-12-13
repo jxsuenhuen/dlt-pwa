@@ -93,8 +93,8 @@
     "name": "SCHWEIZER Electronic",
     "country": "德国",
     "local": "苏州贸易子公司，由原代表处发展而来",
-    "evidence": "https://schweizer.ag/en/the-company/locations",
-    "careers": "https://schweizer.ag/en/careers",
+    "evidence": "https://schweizer.ag/cn/",
+    "careers": "https://schweizer.ag/cn/%E6%8B%9B%E8%B4%A4%E7%BA%B3%E5%A3%AB",
     "kind": "candidate",
     "checked": "2026-12-13"
   },
@@ -104,6 +104,15 @@
     "local": "苏州园区销售与技术支持办公室；官网介绍当地3人团队，集团规模另行核实",
     "evidence": "https://hms-nlw.sitefinity.cloud/work-at-hms/suzhou",
     "careers": "https://cdn.hms-networks.com/open-positions",
+    "kind": "candidate",
+    "checked": "2026-12-13"
+  },
+  {
+    "name": "SALZ Automation",
+    "country": "德国",
+    "local": "常熟高新区销售及生产机构；集团规模待核验",
+    "evidence": "https://www.salzautomation.de/en/contact",
+    "careers": "https://www.salzautomation.de/en/contact",
     "kind": "candidate",
     "checked": "2026-12-13"
   }
