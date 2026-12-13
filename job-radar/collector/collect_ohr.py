@@ -1,6 +1,7 @@
 """Monitor reviewed public listings on Suzhou Industrial Park's O-HR job board.
 Only ingest when company, size, date, location and application evidence match."""
 from datetime import date
+from role_filter import eligible
 import hashlib,re
 from bs4 import BeautifulSoup
 from collect_alfalaval import SESSION,SUPABASE_URL,ANON_KEY,INGEST_SECRET
@@ -23,6 +24,7 @@ def collect(ident,company,title):
     if not req or not desc: return
     salary=re.search(r"(\d+(?:\.\d+)?\s*[~～\-]\s*\d+(?:\.\d+)?K)",t.split(title,1)[-1][:120],re.I)
     job=dict(company=company,title=title,location="苏州工业园区",salary=salary.group(1) if salary else "",category="订单管理/处理",tags=["小众外企","0–49人","圆才网企业招聘","外贸管理","英语口语要求高","截止 "+deadline.isoformat()],description=desc[:4500],requirements=req[:4500],published_at=published.isoformat(),source_url=url,apply_url=url,source_name="圆才网",status="active",is_verified=True,content_hash=hashlib.sha256(("ohr|"+ident).encode()).hexdigest())
+    if not eligible(title,desc+req): return
     res=SESSION.post(SUPABASE_URL+"/functions/v1/ingest-job",headers={"apikey":ANON_KEY,"x-job-radar-ingest-secret":INGEST_SECRET},json=job,timeout=30)
     res.raise_for_status();print("Ingested O-HR",company,title,res.text[:250],flush=True)
 if __name__=="__main__":
