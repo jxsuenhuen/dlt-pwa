@@ -32,3 +32,4 @@ jobs:
           python job-radar/collector/archive_recommendations.py || echo 'Archive not confirmed; retry next run'
           python job-radar/collector/collect_niche.py
           python job-radar/collector/collect_ohr.py
+          python job-radar/collector/collect_chambers.py
