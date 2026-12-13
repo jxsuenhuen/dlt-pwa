@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Collect currently listed Suzhou/Kunshan order-related roles from Alfa Laval's official career site (diagnostic retry)."""
+from role_filter import eligible
 import hashlib
 import html
 import json
@@ -104,7 +105,7 @@ def main():
     for url, title in found.items():
         try:
             job = parse_detail(url, title)
-            if job:
+            if job and eligible(job['title'],job['description']):
                 accepted.append(job)
                 payload = requests.post(
                     SUPABASE_URL + "/functions/v1/ingest-job",
