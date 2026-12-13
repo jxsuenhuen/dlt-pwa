@@ -5,7 +5,7 @@ import hashlib,re
 from bs4 import BeautifulSoup
 from collect_alfalaval import SESSION,SUPABASE_URL,ANON_KEY,INGEST_SECRET
 
-TARGETS=[("m4i8S57f","苏州康达尔进出口有限公司","外贸经理")]
+TARGETS=[]  # Manager and foreign-trade roles excluded by user preference
 def collect(ident,company,title):
     url="https://www.o-hr.com/recruit/job/detail/"+ident
     r=SESSION.get(url,timeout=30);r.raise_for_status()
