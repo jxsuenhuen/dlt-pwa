@@ -1,1 +1,33 @@
-const CACHE="suzhou-job-radar-v19";const ASSETS=["./","./index.html","./style.css","./app.js?v=19","./manifest.webmanifest","./icon.svg","./jobs.json","./leads.js","./employers.json"];self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('suzhou-job-radar-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));self.addEventListener("fetch",e=>{if(e.request.method!=="GET")return;const u=new URL(e.request.url);if(u.origin!==location.origin)return;if((u.pathname.endsWith("/jobs.json")||u.pathname.endsWith("/employers.json")||u.pathname.endsWith("/leads.js"))){e.respondWith(fetch(e.request,{cache:"no-store"}).catch(()=>caches.match(e.request)));return}e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{const copy=res.clone();caches.open(CACHE).then(c=>c.put(e.request,copy));return res}))) });self.addEventListener("push",e=>{let d={title:"苏州职聘雷达",body:"发现新的匹配岗位，点击查看。",url:"./"};try{d={...d,...e.data.json()}}catch(_){}e.waitUntil(self.registration.showNotification(d.title,{body:d.body,icon:"./icon.svg",badge:"./icon.svg",data:{url:d.url}}))});self.addEventListener("notificationclick",e=>{e.notification.close();e.waitUntil(clients.openWindow(e.notification.data?.url||"./"))});
+const CACHE="suzhou-job-radar-v20";
+const SHELL=["./index.html","./style.css","./app.js?v=20","./config.js"];
+const EXTRA=["./manifest.webmanifest","./icon.svg","./jobs.json","./leads.js?v=20261213-4","./employers.json"];
+self.addEventListener("install",event=>event.waitUntil((async()=>{
+ const c=await caches.open(CACHE);
+ const request=p=>new Request(new URL(p,self.registration.scope),{cache:"reload"});
+ await c.addAll(SHELL.map(request));
+ await Promise.allSettled(EXTRA.map(p=>c.add(request(p))));
+ await self.skipWaiting();
+})()));
+self.addEventListener("activate",event=>event.waitUntil((async()=>{
+ await Promise.all((await caches.keys()).filter(k=>k.startsWith("suzhou-job-radar-")&&k!==CACHE).map(k=>caches.delete(k)));
+ await self.clients.claim();
+})()));
+self.addEventListener("fetch",event=>{
+ const r=event.request;
+ if(r.method!=="GET"||!r.url.startsWith(self.registration.scope))return;
+ const path=r.url.slice(self.registration.scope.length).split("?")[0];
+ const home=r.mode==="navigate"&&["","index.html"].includes(path);
+ if(!home&&![...SHELL,...EXTRA].some(p=>p.slice(2).split("?")[0]===path))return;
+ event.respondWith((async()=>{
+  const cache=await caches.open(CACHE);
+  const key=home?"./index.html":path==="jobs.json"?"./jobs.json":r;
+  let res;
+  try{res=await fetch(r,{cache:"no-store"})}catch{}
+  if(res?.ok){
+    try{await cache.put(key,res.clone())}catch{}
+    return res;
+  }
+  return (await cache.match(key))||res||Response.error();
+ })());
+});
+self.addEventListener("push",e=>{let d={title:"苏州职聘雷达",body:"发现新的匹配岗位，点击查看。",url:"./"};try{d={...d,...e.data.json()}}catch(_){}e.waitUntil(self.registration.showNotification(d.title,{body:d.body,icon:"./icon.svg",badge:"./icon.svg",data:{url:d.url}}))});self.addEventListener("notificationclick",e=>{e.notification.close();e.waitUntil(clients.openWindow(e.notification.data?.url||"./"))});

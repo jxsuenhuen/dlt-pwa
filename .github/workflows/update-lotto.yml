@@ -78,7 +78,7 @@ jobs:
           # Publish the independent Suzhou Job Radar PWA under /job-radar/.
           node --check job-radar/app.js
           mkdir -p _site/job-radar
-          cp job-radar/index.html job-radar/app.js job-radar/config.js job-radar/style.css job-radar/sw.js job-radar/manifest.webmanifest job-radar/icon.svg job-radar/jobs.json _site/job-radar/
+          cp job-radar/index.html job-radar/app.js job-radar/config.js job-radar/style.css job-radar/sw.js job-radar/manifest.webmanifest job-radar/icon.svg job-radar/jobs.json job-radar/leads.js job-radar/employers.json _site/job-radar/
           test -s _site/job-radar/index.html
           test -s _site/job-radar/config.js
           test -s _site/research/final-1.5.html
@@ -92,3 +92,19 @@ jobs:
       - name: Deploy exact updated commit
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Confirm deployed radar assistant and offline assets
+        run: |
+          url="https://jxsuenhuen.github.io/dlt-pwa/job-radar"
+          for attempt in 1 2 3 4 5; do
+            if curl -fsSL --max-time 15 "$url/?v=20&check=$GITHUB_RUN_ID-$attempt" -o /tmp/radar.html &&
+              grep -q '苏州外企智能求职助手' /tmp/radar.html &&
+              curl -fsSL --max-time 15 "$url/sw.js?check=$GITHUB_RUN_ID-$attempt" -o /tmp/radar-sw &&
+              cmp -s job-radar/sw.js /tmp/radar-sw &&
+              curl -fsSL --max-time 15 "$url/leads.js?check=$GITHUB_RUN_ID" -o /dev/null &&
+              curl -fsSL --max-time 15 "$url/employers.json" -o /dev/null; then
+              echo "Live radar assistant and assets verified"; exit 0
+            fi
+            sleep 8
+          done
+          exit 1
