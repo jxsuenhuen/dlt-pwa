@@ -20,7 +20,7 @@ ANON_KEY = os.environ["SUPABASE_ANON_KEY"]
 INGEST_SECRET = os.environ["JOB_RADAR_INGEST_SECRET"]
 SESSION = requests.Session()
 SESSION.headers.update({"User-Agent": "SuzhouJobRadar/1.0 (+job discovery; official career pages only)"})
-MATCH = re.compile(r"order support|order management|order processing|order handling|customer service|sales support|order coordinator|订单管理|订单处理|订单跟单|客户服务|销售支持", re.I)
+MATCH = re.compile(r"order|customer service|customer care|sales support|inside sales|customer operations|SAP|ERP|assistant|specialist|coordinator|订单|跟单|客户服务|销售支持|助理|专员", re.I)
 CITY = re.compile(r"kunshan|suzhou|昆山|苏州", re.I)
 COMPANY = "阿法拉伐（Alfa Laval）"
 SOURCE = "Alfa Laval Careers（企业官方招聘）"
@@ -120,7 +120,7 @@ def main():
             print(f"Detail skipped {url}: {exc}", file=sys.stderr)
         time.sleep(0.35)
     print(f"Official pages scanned: {successful_pages}; matched listing links: {total_links}; accepted detail pages: {len(accepted)}")
-    if accepted:
+    if accepted and successful_pages == 5 and all(j["is_verified"] for j in accepted):
         sync = requests.post(
             SUPABASE_URL + "/functions/v1/ingest-job",
             headers={"apikey": ANON_KEY, "Content-Type": "application/json", "x-job-radar-ingest-secret": INGEST_SECRET},
