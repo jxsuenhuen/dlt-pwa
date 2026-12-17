@@ -33,7 +33,9 @@ jobs:
           grep -q 'jr_application_records' job-radar/app.js
           grep -q 'data-status=' job-radar/app.js
           grep -q 'data-note=' job-radar/app.js
-          grep -q 'suzhou-job-radar-v21-pages23' job-radar/sw.js
+          grep -q 'suzhou-job-radar-v24' job-radar/sw.js
+          grep -q 'app.js?v=22' job-radar/sw.js
+          grep -q 'app.js?v=22' job-radar/index.html
           grep -q 'source-directory' job-radar/index.html
           grep -q 'id="leadForm"' job-radar/index.html
           grep -q 'id="employerList"' job-radar/index.html
