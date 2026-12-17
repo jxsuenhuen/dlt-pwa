@@ -16,7 +16,7 @@ def eligible(title,description=""):
     if SUPPORT.search(title) and (ERP.search(title) or CHAIN.search(title)):return True
     return bool(SUPPORT.search(title) and EVIDENCE.search(description) and (DOMAIN.search(title) or re.search(r"\bassistant\b|助理",title,re.I)))
 def niche_employer(company,tags):
-    return not LARGE.search(company) and any(x in tags for x in ("小众外企","外企代表处","外企办事处")) and "大型外企" not in tags
+    return not LARGE.search(company) and any(x in tags for x in ("小众外企","外企代表处","外企办事处","本地机构")) and "大型外企" not in tags
 if __name__=="__main__":
     for title,desc in [("制造业订单助理",""),("Manufacturing Order Coordinator",""),("生产跟单专员",""),("Supply Chain Assistant",""),("Supply Chain Specialist",""),("供应链助理",""),("SAP Specialist",""),("ERP专员",""),("Operations & Administration Specialist","order management"),("Solutions Assistant","prepare purchase orders"),("物流协调专员","物流协调"),("Sales Support Specialist","SAP order processing"),("销售助理","订单管理")]:
         assert eligible(title,desc),title
@@ -25,4 +25,5 @@ if __name__=="__main__":
     assert not niche_employer("博世（Bosch）",["小众外企"])
     assert not niche_employer("Unknown",["外企"])
     assert niche_employer("Speedgoat",["小众外企"])
+    assert niche_employer("苏州本地服务机构",["本地机构"])
     print("Role policy checks passed: manufacturing business roles included")
