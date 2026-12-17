@@ -1,46 +1,40 @@
-# 苏州职聘雷达（PWA）
+# 拾页（苏州职聘雷达）
 
-独立部署在现有 GitHub Pages 仓库的 `/job-radar/` 子目录，不修改大乐透应用。
+拾页是独立部署在现有 GitHub Pages 仓库 `/job-radar/` 子目录的 PWA。它只负责岗位发现、企业与来源查看、收藏、投递状态、备注和提醒；不修改同仓库的大乐透应用。
 
-## 已部署能力
-- iPhone Safari 可安装到主屏幕，独立名称为“苏州职聘雷达”。
-- 岗位关键词搜索、苏州区域与岗位类别筛选。
-- 收藏、已投递状态保存在当前设备。
-- Supabase 数据库 REST 读取与三项 Edge Functions 已通过 GitHub Actions smoke test。
-- Web Push 的 VAPID 密钥已生成并写入 Supabase Secrets；前端只包含公钥。
-- 已接入阿法拉伐（Alfa Laval）官方招聘页的小时级采集任务，发现仍在官方职位列表中的苏州/昆山订单类岗位后自动入库。
-- `subscribe` 保存 iPhone Web Push 订阅；`send-push` 只向已核实且 active 的岗位订阅者发送通知；`ingest-job` 对接收数据去重并触发通知。
+## 产品边界
 
-## 岗位定制简历模块（v1）
-- 新增「智能简历」入口，可填写目标公司、岗位名称、公司介绍及岗位要求。
-- 根据用户已提供的中文/英文真实履历匹配 Oracle、SAP、订单执行、交付跟踪、库存及财务协同等能力。
-- 支持中文、英文、中英双语初稿，岗位匹配版/完整经历版，浏览器本机保存版本。
-- 使用浏览器打印功能输出 A4 PDF；简历资料与历史版本只保存在本机 localStorage，不上传 Supabase。
-- 当前为规则辅助的定制初稿，不是云端大模型生成；AI 深度改写和自动读取企业介绍需接入模型 API 密钥后才能启用。邮件自动发送/官网自动填表不启用，用户需预览并自行确认投递。
+- 不提供简历定制、PDF 简历上传/解析、Cover Letter 或简历生成。
+- 不上传简历，不读取邮件，不自动代投。
+- 收藏、已投递状态和备注保存在用户当前设备的浏览器本地存储中；请定期使用页面的“导出投递记录”备份。
+- 不得清除或覆盖用户已有的 `jr_saved`、`jr_applied`、`jr_application_records` 本地数据。
 
-## 当前尚未完成
-- 目前已接入的官方自动采集来源以阿法拉伐为首个来源，苏州全市覆盖仍需扩充更多企业官网采集器。
-- 当前首批来源为阿法拉伐官方招聘页；其他苏州企业来源仍需逐步扩展。
-- AI 模型驱动的深度简历改写、邮件直投和自动填写企业申请表尚未完成。
-- 只有官方招聘页确认仍开放、且有有效投递入口的岗位才应设置为 `active` + `is_verified=true`；未经核实的岗位不推送。
+## 岗位准入原则
 
-## iPhone 安装与通知验收
-1. 用 iPhone Safari 打开 `https://jxsuenhuen.github.io/dlt-pwa/job-radar/`。
-2. 点击分享 → 添加到主屏幕。
-3. 从桌面图标启动“苏州职聘雷达”。
-4. 点击“开启提醒”，允许系统通知。
-5. 页面显示“iPhone 已成功订阅岗位通知”后，表示订阅请求已保存到 Supabase；还需用一条真实核实岗位完成端到端推送验收。
+仅考虑苏州地区的订单管理/处理、订单跟进、SAP/ERP、助理/专员、供应链、商务支持、销售支持及客户运营支持岗位。外贸、经理/主管/总监、财务、工程技术和纯销售岗位不推荐；制造业中的订单履约、物流协调、供应链及客户支持职能可以保留。
 
-## Supabase
-- 项目：`jqyphhdbzrnmjftaqfws`
-- SQL schema：`supabase/schema.sql`（应已在项目 SQL Editor 执行）
-- 必须补充执行：`supabase/grant-service-role.sql`（授权 Edge Functions 访问 Job Radar 专属表）
-- Secrets：`VAPID_SUBJECT`、`VAPID_PUBLIC_KEY`、`VAPID_PRIVATE_KEY`、`JOB_RADAR_PUSH_SECRET`、`JOB_RADAR_INGEST_SECRET`
-- 不得将 service_role、VAPID 私钥或 ingest/push secret 放进前端或公开仓库。
+岗位只有在来源可访问、原始职位链接有效、职位仍开放且最近 72 小时内完成核验时，才可标记为“已核实在招”并进入推荐/提醒。公司名录、商会会员、展会展商、招聘入口和未经核验的候选链接都只是线索，不是招聘岗位。
 
-## 自动化测试
-`.github/workflows/job-radar-smoke-test.yml` 检查：
-- PWA 首页存在且名称正确；
-- GitHub Pages 发布内容可访问；
-- Supabase `job_radar_jobs` 表可通过公开只读 REST 访问；
-- `subscribe`、`send-push`、`ingest-job` Edge Functions 的 CORS 预检响应正常。
+## 数据来源与当前边界
+
+- 猎聘：作为公开职位搜索及人工核验入口使用；不绕过登录、反爬、访问限制或平台授权，不宣称已接入自动采集。
+- 企业官网：仅访问公开招聘页面；采集前检查 robots.txt，遵守站点访问限制和限流。
+- Greenhouse、Lever、Personio 等：仅接入企业公开且允许访问的招聘页面/API；未验证的连接器不计为已接入。
+- `job-radar/collector/collect_employers.py` 当前是企业官网线索扫描器：输出候选链接供后续核验，不直接将候选职位写入正式岗位库，也不应将其日志数量视为已入库岗位数量。
+- `job-radar/jobs.json` 当前静态回退文件为空；正式岗位展示还依赖应用配置的数据服务。自动化 smoke test 对后端公开已核实岗位的检查，才是后端岗位可见性的独立验收依据。
+
+## 发布与验收
+
+正式入口：<https://jxsuenhuen.github.io/dlt-pwa/job-radar/?v=21>
+
+关键检查：
+- `.github/workflows/job-radar-app-checks.yml`：语法、岗位规则、简历模块移除、投递数据保护和手机尺寸浏览器模拟。
+- `.github/workflows/job-radar-smoke-test.yml`：Pages 可访问性、Supabase 岗位表及 Edge Functions 预检，以及公开已核实岗位检查。
+- GitHub Actions 通过不等于 iPhone 真机验收；真机还需验证安装、缓存更新、收藏/投递本地数据保留和真实通知链路。
+
+## 开发约束
+
+- 每次改动先读取最新 `main`，使用快进提交，不强推、不以旧版覆盖新版。
+- 存量不匹配岗位只标记为不推荐/归档，不删除岗位记录。
+- 不删除收藏或投递历史，不修改大乐透相关文件。
+- 不把企业线索、候选岗位或未核实职位计入真实在招数量。
