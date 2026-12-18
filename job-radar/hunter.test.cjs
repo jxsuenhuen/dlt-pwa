@@ -30,3 +30,8 @@ for(const [title,description] of [
 ]) {
   assert(ctx.eligibleJob({...j,title,description}), 'must retain relevant support role: '+title)
 }
+
+for(const title of ['Account Manager','Regional Sales Manager','Order Management Manager','Supply Chain Director','Engineering Technician']) {
+  assert(!ctx.eligibleJob({...j,title,description:'SAP order processing and customer coordination'}), 'must reject management/technical title: '+title)
+}
+assert(ctx.eligibleJob({...j,title:'Sales Order Support Specialist',description:'SAP sales order entry and delivery follow-up'}), 'must retain sales-order support, not pure sales')
