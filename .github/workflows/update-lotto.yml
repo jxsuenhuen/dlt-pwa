@@ -5,6 +5,17 @@ on:
     branches: [main]
     paths:
       - 'scripts/update_lotto.py'
+      - 'index.html'
+      - 'app.js'
+      - 'styles.css'
+      - 'sw.js'
+      - 'manifest.json'
+      - 'icon.svg'
+      - 'dlt-license-admin.html'
+      - 'research/**'
+      - 'data/**'
+      - 'latest.json'
+      - 'history.json'
   schedule:
     # UTC: Beijing 22:37, 23:37 and next morning 08:37; delayed results can retry.
     - cron: '37 14,15,0 * * *'
