@@ -41,6 +41,12 @@ assert.equal(savedRestored[0].status,'历史收藏');
 assert(savedRestored[0].archived && savedRestored[0].tags.includes('不推荐'));
 assert(!ctx.eligibleJob(savedRestored[0]),'restored saved job must not re-enter recommendations');
 
+
+assert(ctx.matchesTrackedTab({id:"archived-2"},"applied",[],[],{"archived-2":{status:"已投递"}}),"application records must remain visible even if legacy applied ID index is missing");
+assert(ctx.matchesTrackedTab({id:"9"},"saved",[9],[],{}),"saved IDs must match normalized string IDs");
+assert(ctx.matchesTrackedTab({id:"legacy-1"},"applied",[],["legacy-1"],{}),"legacy applied ID index remains supported");
+assert(!ctx.matchesTrackedTab({id:"untracked"},"applied",[],[],{}),"untracked jobs must not appear in applied tab");
+
 console.log('Hunter checks passed')
 for(const title of ['外贸专员','外贸跟单经理','部门主管','运营总监','财务助理','会计专员','成本控制专员','工程师','工艺专员','质量工程师','Foreign Trade Specialist','Finance Assistant','Cost Controller','Engineering Coordinator','Quality Specialist']) {
   assert(!ctx.eligibleJob({...j,title,description:'SAP order processing'}), 'must reject excluded occupation/title: '+title)
