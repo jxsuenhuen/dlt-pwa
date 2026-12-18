@@ -35,6 +35,11 @@ assert.equal(restored.find(x=>x.id==='archived-2').status,'历史记录');
 assert.equal(restored.find(x=>x.id==='archived-2').archived,true);
 assert.equal(restored.find(x=>x.id==='closed-3').company,'已录用企业');
 assert.equal(restored.filter(x=>x.id==='active-1').length,1,'active jobs must not be duplicated');
+const savedRestored=ctx.restoreTrackedApplications([],{}, {'saved-9':{company:'收藏企业',title:'收藏的订单助理',location:'苏州工业园区',url:'https://example.org/saved',tags:['小众外企']}});
+assert.equal(savedRestored.length,1,'saved jobs missing from active feed must remain visible');
+assert.equal(savedRestored[0].status,'历史收藏');
+assert(savedRestored[0].archived && savedRestored[0].tags.includes('不推荐'));
+assert(!ctx.eligibleJob(savedRestored[0]),'restored saved job must not re-enter recommendations');
 
 console.log('Hunter checks passed')
 for(const title of ['外贸专员','外贸跟单经理','部门主管','运营总监','财务助理','会计专员','成本控制专员','工程师','工艺专员','质量工程师','Foreign Trade Specialist','Finance Assistant','Cost Controller','Engineering Coordinator','Quality Specialist']) {
