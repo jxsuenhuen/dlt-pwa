@@ -47,3 +47,10 @@ const appSource=fs.readFileSync(__dirname+'/app.js','utf8')
 assert(appSource.includes('!records[id]&&!eligibleJob(target||{})'), 'must block creating new applications for archived/ineligible jobs')
 assert(appSource.includes('保留历史投递记录'), 'must preserve and label existing archived application records')
 assert(appSource.includes('不符合推荐条件，不能新建投递'), 'must explain why archived jobs cannot start a new application')
+
+const staleApplied={...j,lastChecked:new Date(now-5*86400000).toISOString()};
+const tracked={'job-1':{status:'已投递'}};
+assert(!ctx.eligibleJob(staleApplied),'stale job must not remain recommended');
+assert(ctx.isTrackedApplication({...staleApplied,id:'job-1'},tracked),'stale applied job must remain in follow-up tracking');
+assert(!ctx.isTrackedApplication({...staleApplied,id:'job-2'},tracked),'stale unapplied job must not enter follow-up tracking');
+assert(ctx.isTrackedApplication(j,{}),'fresh eligible job remains in radar');
