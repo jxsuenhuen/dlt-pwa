@@ -43,6 +43,9 @@ jobs:
           grep -q 'const data=' job-radar/leads.js
           grep -q 'jr_saved' job-radar/app.js
           grep -q 'jr_applied' job-radar/app.js
+          grep -q '不推荐·历史记录' job-radar/app.js
+          grep -q '已归档，不再推荐投递' job-radar/app.js
+          grep -q 'recommended=eligibleJob(j)' job-radar/app.js
       - name: Check no private resume profile is sent to remote services
         run: |
           ! grep -E 'fetch\([^)]*resume|functions/v1/.+resume' job-radar/app.js
