@@ -17,7 +17,7 @@ function loadPolicy(file) {
   assert(jobMatch, `eligibleJob not found in ${file}`);
   assert(freshnessMatch, `isFreshVerifiedJob not found in ${file}`);
   const titleFn = titleMatch[0].replace("title: unknown", "title");
-  const jobFn = jobMatch[0].replace("function eligibleJob(j: {company?:string;title?:string;tags?:string[];description?:string;requirements?:string})", "function eligibleJob(j)");
+  const jobFn = jobMatch[0].replace("function eligibleJob(j: {company?:string;title?:string;tags?:string[];description?:string;requirements?:string})", "function eligibleJob(j)").replace("function isFreshVerifiedJob(j: {last_checked_at?:string}, now=Date.now())", "function isFreshVerifiedJob(j, now=Date.now())");
   return vm.runInNewContext(`${titleFn}\n${jobFn}\n({eligibleTitle, eligibleJob, isFreshVerifiedJob})`);
 }
 
