@@ -10,13 +10,13 @@ const files = [
 
 function loadPolicy(file) {
   const source = fs.readFileSync(path.join(__dirname, file), "utf8");
-  const titleMatch = source.match(/function eligibleTitle[\\s\\S]*?(?=function eligibleJob)/);
-  const jobMatch = source.match(/function eligibleJob\\(j: \\{[^}]*\\}\\)[\\s\\S]*?(?=\\nDeno\\.serve)/);
+  const titleMatch = source.match(/function eligibleTitle[\s\S]*?(?=function eligibleJob)/);
+  const jobMatch = source.match(/function eligibleJob\(j: \{[^}]*\}\)[\s\S]*?(?=\nDeno\.serve)/);
   assert(titleMatch, `eligibleTitle not found in ${file}`);
   assert(jobMatch, `eligibleJob not found in ${file}`);
   const titleFn = titleMatch[0].replace("title: unknown", "title");
   const jobFn = jobMatch[0].replace("function eligibleJob(j: {company?:string;title?:string;tags?:string[];description?:string;requirements?:string})", "function eligibleJob(j)");
-  return vm.runInNewContext(`${titleFn}\\n${jobFn}\\n({eligibleTitle, eligibleJob})`);
+  return vm.runInNewContext(`${titleFn}\n${jobFn}\n({eligibleTitle, eligibleJob})`);
 }
 
 for (const file of files) {
