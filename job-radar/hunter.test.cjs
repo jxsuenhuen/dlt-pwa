@@ -16,4 +16,5 @@ const r={status:'已投递',appliedAt:'2026-12-04T23:00:00+08:00'}
 assert.equal(assess({},r).due,'2026-12-11')
 assert.equal(assess({},{...r,followDate:'2026-12-17'}).due,'2026-12-17')
 assert.equal(assess({},{...r,status:'已录用'}).group,'closed')
+for(const title of ['销售专员','Sales Specialist','Salesperson','Sales Agent'])assert(!ctx.eligibleJob({...j,title,description:'SAP order processing'}), 'frontend must reject pure-sales title: '+title)
 console.log('Hunter checks passed')
