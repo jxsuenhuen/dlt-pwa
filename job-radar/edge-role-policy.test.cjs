@@ -9,7 +9,7 @@ const files = [
 
 function loadPolicy(path) {
   const source = fs.readFileSync(require("node:path").join(__dirname, path), "utf8");
-  const match = source.match(/function eligibleTitle[\\s\\S]*?(?=function eligibleJob)/);
+  const match = source.match(/function eligibleTitle[\s\S]*?(?=function eligibleJob)/);
   assert(match, `eligibleTitle not found in ${path}`);
   const js = match[0].replace("title: unknown", "title");
   return vm.runInNewContext(`${js}\neligibleTitle`);
