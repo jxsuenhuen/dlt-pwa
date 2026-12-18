@@ -23,7 +23,11 @@ function loadPolicy(file) {
 
 for (const file of files) {
   const { eligibleTitle, eligibleJob, isFreshVerifiedJob } = loadPolicy(file);
-  const now = Date.parse("2026-12-19T00:00:00Z");\n  assert.equal(isFreshVerifiedJob({last_checked_at:"2026-12-18T12:00:00Z"},now),true,`${file}: recent verification should pass`);\n  assert.equal(isFreshVerifiedJob({last_checked_at:"2026-12-15T00:00:00Z"},now),false,`${file}: stale verification must fail`);\n  assert.equal(isFreshVerifiedJob({last_checked_at:""},now),false,`${file}: missing verification timestamp must fail`);\n  assert.equal(isFreshVerifiedJob({last_checked_at:"2026-12-20T00:00:00Z"},now),false,`${file}: future verification timestamp must fail`);
+  const now = Date.parse("2026-12-19T00:00:00Z");
+  assert.equal(isFreshVerifiedJob({last_checked_at:"2026-12-18T12:00:00Z"},now),true,`${file}: recent verification should pass`);
+  assert.equal(isFreshVerifiedJob({last_checked_at:"2026-12-15T00:00:00Z"},now),false,`${file}: stale verification must fail`);
+  assert.equal(isFreshVerifiedJob({last_checked_at:""},now),false,`${file}: missing verification timestamp must fail`);
+  assert.equal(isFreshVerifiedJob({last_checked_at:"2026-12-20T00:00:00Z"},now),false,`${file}: future verification timestamp must fail`);
   for (const title of [
     "Business Development Assistant",
     "Telesales Representative",
@@ -60,4 +64,5 @@ for (const file of files) {
 }
 const ingest = fs.readFileSync(path.join(__dirname, "supabase/functions/ingest-job/index.ts"), "utf8");
 assert(ingest.includes("requirements,last_checked_at"), "archive scan must read verification timestamps");
-assert(ingest.includes("eligibleJob(row) && isFreshVerifiedJob(row)"), "archive scan must mark stale verified roles as not recommended");\nconsole.log("Edge role, freshness, archive, and push-policy checks passed for ingestion and push.");
+assert(ingest.includes("eligibleJob(row) && isFreshVerifiedJob(row)"), "archive scan must mark stale verified roles as not recommended");
+console.log("Edge role, freshness, archive, and push-policy checks passed for ingestion and push.");
