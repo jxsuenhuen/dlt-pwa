@@ -35,3 +35,8 @@ for(const title of ['Account Manager','Regional Sales Manager','Order Management
   assert(!ctx.eligibleJob({...j,title,description:'SAP order processing and customer coordination'}), 'must reject management/technical title: '+title)
 }
 assert(ctx.eligibleJob({...j,title:'Sales Order Support Specialist',description:'SAP sales order entry and delivery follow-up'}), 'must retain sales-order support, not pure sales')
+
+const appSource=fs.readFileSync(__dirname+'/app.js','utf8')
+assert(appSource.includes('!records[id]&&!eligibleJob(target||{})'), 'must block creating new applications for archived/ineligible jobs')
+assert(appSource.includes('保留历史投递记录'), 'must preserve and label existing archived application records')
+assert(appSource.includes('不符合推荐条件，不能新建投递'), 'must explain why archived jobs cannot start a new application')
