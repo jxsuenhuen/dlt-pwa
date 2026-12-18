@@ -24,6 +24,18 @@ assert.equal(ctx.jobLink({sourceUrl:'https://company.example/jobs',url:'https://
 assert.equal(ctx.jobLink({url:'https://board.example/post/1'}).url,'https://board.example/post/1')
 assert.equal(ctx.jobLink({url:'https://board.example/post/1'}).label,'查看岗位来源 ↗')
 assert.equal(ctx.jobLink({}),null)
+const restored=ctx.restoreTrackedApplications([{id:'active-1',title:'当前岗位'}],{
+  'active-1':{status:'已投递',title:'当前岗位'},
+  'archived-2':{status:'已投递',company:'历史企业',title:'历史订单助理',location:'苏州工业园区',url:'https://example.org/job/2',appliedAt:'2026-12-01T09:00:00+08:00',notes:'待回访'},
+  'closed-3':{status:'已录用',company:'已录用企业',title:'已录用订单专员',appliedAt:'2026-12-02T09:00:00+08:00'}
+});
+assert.equal(restored.length,3,'locally tracked applications missing from active API feed must be restored');
+assert.equal(restored.find(x=>x.id==='archived-2').title,'历史订单助理');
+assert.equal(restored.find(x=>x.id==='archived-2').status,'历史记录');
+assert.equal(restored.find(x=>x.id==='archived-2').archived,true);
+assert.equal(restored.find(x=>x.id==='closed-3').company,'已录用企业');
+assert.equal(restored.filter(x=>x.id==='active-1').length,1,'active jobs must not be duplicated');
+
 console.log('Hunter checks passed')
 for(const title of ['外贸专员','外贸跟单经理','部门主管','运营总监','财务助理','会计专员','成本控制专员','工程师','工艺专员','质量工程师','Foreign Trade Specialist','Finance Assistant','Cost Controller','Engineering Coordinator','Quality Specialist']) {
   assert(!ctx.eligibleJob({...j,title,description:'SAP order processing'}), 'must reject excluded occupation/title: '+title)
