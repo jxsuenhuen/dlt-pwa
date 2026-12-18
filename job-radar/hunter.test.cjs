@@ -18,3 +18,15 @@ assert.equal(assess({},{...r,followDate:'2026-12-17'}).due,'2026-12-17')
 assert.equal(assess({},{...r,status:'已录用'}).group,'closed')
 for(const title of ['销售专员','Sales Specialist','Salesperson','Sales Agent'])assert(!ctx.eligibleJob({...j,title,description:'SAP order processing'}), 'frontend must reject pure-sales title: '+title)
 console.log('Hunter checks passed')
+for(const title of ['外贸专员','外贸跟单经理','部门主管','运营总监','财务助理','会计专员','成本控制专员','工程师','工艺专员','质量工程师','Foreign Trade Specialist','Finance Assistant','Cost Controller','Engineering Coordinator','Quality Specialist']) {
+  assert(!ctx.eligibleJob({...j,title,description:'SAP order processing'}), 'must reject excluded occupation/title: '+title)
+}
+for(const [title,description] of [
+  ['销售支持专员','SAP订单录入、客户交付跟进'],
+  ['Sales Support Specialist','SAP order processing and delivery follow-up'],
+  ['Customer Service Assistant','customer order entry and shipment coordination'],
+  ['Manufacturing Order Coordinator','production order tracking'],
+  ['供应链助理','采购订单处理']
+]) {
+  assert(ctx.eligibleJob({...j,title,description}), 'must retain relevant support role: '+title)
+}
