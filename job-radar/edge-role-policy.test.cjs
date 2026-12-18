@@ -12,7 +12,7 @@ function loadPolicy(path) {
   const match = source.match(/function eligibleTitle[\\s\\S]*?(?=function eligibleJob)/);
   assert(match, `eligibleTitle not found in ${path}`);
   const js = match[0].replace("title: unknown", "title");
-  return vm.runInNewContext(`(${js}; eligibleTitle)`);
+  return vm.runInNewContext(`${js}\neligibleTitle`);
 }
 
 for (const path of files) {
