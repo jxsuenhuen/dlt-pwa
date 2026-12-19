@@ -45,7 +45,7 @@ function drawHunter(){
   if(!root)return
   const h=escapeHtml, records=applicationRecords(), today=shDay(Date.now())
   const rows=jobs.filter(j=>isTrackedApplication(j,records)).map(j=>({j,...assessRole(j,records[j.id])}))
-  const modes={ready:'优先投递',week:'近7天发布',follow:'投后跟进',check:'待复核'}
+  const modes={ready:'优先投递',week:'近7天发布',follow:'投后跟进',closed:'已结束记录',check:'待复核'}
   const select=m=>rows.filter(x=>m==='week'?x.recent&&x.group==='ready':x.group===m)
   const list=select(hunterMode).sort((a,b)=>hunterMode==='follow'?(a.due||'9999').localeCompare(b.due||'9999'):b.rank-a.rank||String(b.j.date).localeCompare(String(a.j.date)))
   $('#huntModes').innerHTML=Object.entries(modes).map(([key,label])=>'<button data-mode="'+key+'" aria-pressed="'+(hunterMode===key)+'">'+label+' '+select(key).length+'</button>').join('')
