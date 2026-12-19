@@ -67,6 +67,9 @@ for (const file of files) {
   assert.equal(eligibleJob(approved({ company: "Bosch Suzhou" })), false, `${file}: excluded large employer must stay excluded`);
 }
 const ingest = fs.readFileSync(path.join(__dirname, "supabase/functions/ingest-job/index.ts"), "utf8");
+assert(ingest.includes("Source scan exceeds the safe 500-URL limit; no records were changed"), "oversized source scans must fail safely instead of silently truncating URLs");
+assert(ingest.includes("Every active_url must be a valid HTTPS URL; no source records were changed"), "invalid source URLs must fail before stale records can be closed");
+assert(ingest.includes("[...new Set(b.active_urls as string[])]"), "source URL list must be deduplicated before reconciliation");
 assert(ingest.includes("requirements,last_checked_at"), "archive scan must read verification timestamps");
 assert(ingest.includes("eligibleJob(row) && isFreshVerifiedJob(row)"), "archive scan must mark stale verified roles as not recommended");
 console.log("Edge role, freshness, archive, and push-policy checks passed for ingestion and push.");
