@@ -6,7 +6,7 @@ const now=Date.now()
 const today=ctx.shDay(now)
 const j={title:'制造业订单助理',tags:['小众外企'],company:'德国示例',location:'苏州工业园区',salary:'8–12K',status:'已核实在招',url:'https://example.org',date:today,lastChecked:new Date(now).toISOString()}
 assert(ctx.eligibleJob(j))
-for(const title of ['外贸经理','电话销售订单专员','生产操作员'])assert(!ctx.eligibleJob({...j,title}))
+for(const title of ['外贸经理','电话销售订单专员','生产操作员','技术专员','技术支持专员','工程技术助理'])assert(!ctx.eligibleJob({...j,title}))
 const assess=(patch={},r)=>ctx.assessRole({...j,...patch},r,now)
 assert.equal(assess().group,'ready')
 assert(assess().recent&&!assess({date:ctx.shDay(now-7*86400000)}).recent)
