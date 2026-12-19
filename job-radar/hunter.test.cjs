@@ -80,6 +80,7 @@ assert(!ctx.eligibleJob(staleApplied),'stale job must not remain recommended');
 assert(ctx.isTrackedApplication({...staleApplied,id:'job-1'},tracked),'stale applied job must remain in follow-up tracking');
 assert(!ctx.isTrackedApplication({...staleApplied,id:'job-2'},tracked),'stale unapplied job must not enter follow-up tracking');
 assert(ctx.isTrackedApplication(j,{}),'fresh eligible job remains in radar');
+for(const status of ['已投递','待面试','面试中','已录用','未通过','已放弃']) { assert(ctx.isTrackedApplication({...staleApplied,id:'closed-'+status},{['closed-'+status]:{status}}), 'all historical application statuses must remain tracked: '+status) }
 
 
 for(const tag of ['外贸','经理','主管','总监','财务','工程技术','纯销售','Finance','Engineering','Sales Manager']) {
