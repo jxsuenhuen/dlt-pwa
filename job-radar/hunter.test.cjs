@@ -87,3 +87,7 @@ for(const tag of ['外贸','经理','主管','总监','财务','工程技术','�
   assert(!ctx.eligibleJob({...j,tags:['小众外企',tag]}), 'must reject excluded role tag: '+tag)
 }
 assert(ctx.eligibleJob({...j,tags:['小众外企','销售支持']}), 'sales-support tag must remain eligible')
+
+const hunterUiSource=fs.readFileSync(__dirname+'/app.js','utf8')
+assert(hunterUiSource.includes("closed:'已结束记录'"), 'closed application history must have a visible assistant tab')
+assert(hunterUiSource.includes("group:r?(follow?'follow':'closed')"), 'closed application records must be routed to the closed-history tab')
