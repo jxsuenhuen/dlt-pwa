@@ -32,8 +32,15 @@ Deno.serve(async (req) => {
         return new Response(JSON.stringify({ error: "A completed non-empty source scan is required" }), { status: 400, headers: cors });
       }
       const sourceName = clean(b.source_name, 200);
-      const urls = b.active_urls.filter((x: unknown) => typeof x === "string" && /^https:\/\//i.test(x)).slice(0, 500);
-      if (!sourceName || urls.length === 0) return new Response(JSON.stringify({ error: "source_name and active_urls required" }), { status: 400, headers: cors });
+      if (!sourceName) return new Response(JSON.stringify({ error: "source_name required" }), { status: 400, headers: cors });
+      if (b.active_urls.some((x: unknown) => typeof x !== "string" || !/^https:\/\//i.test(x))) {
+        return new Response(JSON.stringify({ error: "Every active_url must be a valid HTTPS URL; no source records were changed" }), { status: 400, headers: cors });
+      }
+      const urls = [...new Set(b.active_urls as string[])];
+      if (urls.length === 0) return new Response(JSON.stringify({ error: "active_urls required" }), { status: 400, headers: cors });
+      if (urls.length > 500) {
+        return new Response(JSON.stringify({ error: "Source scan exceeds the safe 500-URL limit; no records were changed" }), { status: 413, headers: cors });
+      }
       const client = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
       const { data: rows, error } = await client.from("job_radar_jobs").select("id,source_url").eq("source_name", sourceName).eq("status", "active");
       if (error) throw error;
