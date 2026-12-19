@@ -60,6 +60,10 @@ for (const file of files) {
   assert.equal(eligibleJob(approved({ tags: ["本地机构"], title: "Sales Support Specialist", description: "SAP order processing" })), true, `${file}: verified local sales-support role should pass`);
   assert.equal(eligibleJob(approved({ tags: ["不推荐"] })), false, `${file}: archived recommendation must stay excluded`);
   assert.equal(eligibleJob(approved({ tags: ["大型外企"] })), false, `${file}: large-company tag must stay excluded`);
+  for (const tag of ["外贸", "经理", "主管", "总监", "财务", "工程技术", "纯销售", "Finance", "Engineering", "Sales Manager"]) {
+    assert.equal(eligibleJob(approved({ tags: ["外企代表处", tag] })), false, `${file}: excluded role tag must be rejected: ${tag}`);
+  }
+  assert.equal(eligibleJob(approved({ tags: ["本地机构", "销售支持"], title: "Sales Support Specialist" })), true, `${file}: sales-support tag must remain eligible`);
   assert.equal(eligibleJob(approved({ company: "Bosch Suzhou" })), false, `${file}: excluded large employer must stay excluded`);
 }
 const ingest = fs.readFileSync(path.join(__dirname, "supabase/functions/ingest-job/index.ts"), "utf8");
