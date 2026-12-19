@@ -91,3 +91,10 @@ assert(ctx.eligibleJob({...j,tags:['小众外企','销售支持']}), 'sales-supp
 const hunterUiSource=fs.readFileSync(__dirname+'/app.js','utf8')
 assert(hunterUiSource.includes("closed:'已结束记录'"), 'closed application history must have a visible assistant tab')
 assert(hunterUiSource.includes("group:r?(follow?'follow':'closed')"), 'closed application records must be routed to the closed-history tab')
+
+const pushSource=fs.readFileSync(__dirname+'/app.js','utf8')
+assert(pushSource.includes('async function enablePush()'), 'push flow must have an explicit subscription routine')
+assert(pushSource.includes('reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key})'), 'push must create a browser PushSubscription')
+assert(pushSource.includes('/functions/v1/subscribe'), 'push subscription must be persisted through the backend')
+assert(pushSource.includes('$("#notifyBtn").onclick=enablePush'), 'notification control must invoke the real subscription flow')
+assert(pushSource.includes('if(!res.ok)throw Error("订阅保存失败："+res.status)'), 'UI must not report subscription success when backend persistence fails')
