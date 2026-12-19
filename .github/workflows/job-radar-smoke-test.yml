@@ -19,6 +19,11 @@ jobs:
           grep -q '苏州职聘雷达' job-radar/index.html
           grep -q 'm.liepin.com/city-suzhou' job-radar/index.html
           grep -q '<option>猎聘</option>' job-radar/index.html
+          grep -q 'data-tab="saved"' job-radar/index.html
+          grep -q 'data-tab="applied"' job-radar/index.html
+          grep -q 'id="notifyBtn"' job-radar/index.html
+          grep -q 'id="leadForm"' job-radar/index.html
+          ! grep -Eiq '简历定制|上传简历|Cover Letter|resume upload|resume builder' job-radar/index.html job-radar/app.js
           ! grep -q '大乐透' job-radar/index.html
           grep -Eq 'vapidPublicKey: "[A-Za-z0-9_-]{80,}"' job-radar/config.js
       - name: Check published page
