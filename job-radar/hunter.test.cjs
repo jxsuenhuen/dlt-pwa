@@ -46,6 +46,9 @@ assert(ctx.matchesTrackedTab({id:"archived-2"},"applied",[],[],{"archived-2":{st
 assert(ctx.matchesTrackedTab({id:"9"},"saved",[9],[],{}),"saved IDs must match normalized string IDs");
 assert(ctx.matchesTrackedTab({id:"legacy-1"},"applied",[],["legacy-1"],{}),"legacy applied ID index remains supported");
 assert(!ctx.matchesTrackedTab({id:"untracked"},"applied",[],[],{}),"untracked jobs must not appear in applied tab");
+assert(ctx.hasJobId([7],"7"),"saved IDs must normalize numeric and string forms");
+assert(ctx.hasJobId(["7"],7),"numeric API IDs must match stored string IDs");
+assert(!ctx.hasJobId([7],"8"),"different IDs must not match");
 
 console.log('Hunter checks passed')
 for(const title of ['外贸专员','外贸跟单经理','部门主管','运营总监','财务助理','会计专员','成本控制专员','工程师','工艺专员','质量工程师','Foreign Trade Specialist','Finance Assistant','Cost Controller','Engineering Coordinator','Quality Specialist']) {
