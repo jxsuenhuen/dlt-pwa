@@ -1,5 +1,5 @@
-const CACHE="suzhou-job-radar-v27";
-const SHELL=["./index.html","./style.css","./app.js?v=25","./config.js"];
+const CACHE="suzhou-job-radar-v28";
+const SHELL=["./index.html","./style.css","./app.js?v=26","./config.js"];
 const EXTRA=["./manifest.webmanifest?v=21","./page-180.png","./page-192.png","./page-512.png","./jobs.json","./leads.js?v=20261213-4","./employers.json"];
 self.addEventListener("install",event=>event.waitUntil((async()=>{
  const c=await caches.open(CACHE);
