@@ -77,3 +77,9 @@ assert(!ctx.eligibleJob(staleApplied),'stale job must not remain recommended');
 assert(ctx.isTrackedApplication({...staleApplied,id:'job-1'},tracked),'stale applied job must remain in follow-up tracking');
 assert(!ctx.isTrackedApplication({...staleApplied,id:'job-2'},tracked),'stale unapplied job must not enter follow-up tracking');
 assert(ctx.isTrackedApplication(j,{}),'fresh eligible job remains in radar');
+
+
+for(const tag of ['外贸','经理','主管','总监','财务','工程技术','纯销售','Finance','Engineering','Sales Manager']) {
+  assert(!ctx.eligibleJob({...j,tags:['小众外企',tag]}), 'must reject excluded role tag: '+tag)
+}
+assert(ctx.eligibleJob({...j,tags:['小众外企','销售支持']}), 'sales-support tag must remain eligible')
