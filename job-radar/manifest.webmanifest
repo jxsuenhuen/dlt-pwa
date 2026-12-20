@@ -1,8 +1,8 @@
 {
-  "name": "拾页",
+  "name": "拾页｜苏州职聘雷达",
   "short_name": "拾页",
-  "description": "苏州订单与客户运营岗位发现及投递跟踪",
-  "start_url": "/dlt-pwa/job-radar/?app=shiye-v2",
+  "description": "苏州订单、供应链与客户运营岗位发现及投递跟踪",
+  "start_url": "/dlt-pwa/job-radar/?app=shiye-v3",
   "scope": "/dlt-pwa/job-radar/",
   "display": "standalone",
   "background_color": "#f4f1eb",
@@ -10,11 +10,11 @@
   "lang": "zh-CN",
   "icons": [
     {
-      "src": "./icon.svg?v=2",
+      "src": "./icon.svg?v=3",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     }
   ],
-  "id": "/dlt-pwa/job-radar/?app=shiye-v2"
+  "id": "/dlt-pwa/job-radar/?app=shiye-v3"
 }
