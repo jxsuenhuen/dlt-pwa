@@ -30,4 +30,4 @@ self.addEventListener("fetch",event=>{
   return (await cache.match(key))||res||Response.error();
  })());
 });
-self.addEventListener("push",e=>{let d={title:"拾页",body:"发现新的匹配岗位，点击查看。",url:"./"};try{d={...d,...e.data.json()}}catch(_){}e.waitUntil(self.registration.showNotification(d.title,{body:d.body,icon:"./icon.svg?v=2",badge:"./icon.svg?v=2",data:{url:d.url}}))});self.addEventListener("notificationclick",e=>{e.notification.close();e.waitUntil(clients.openWindow(e.notification.data?.url||"./"))});
+self.addEventListener("push",e=>{let d={title:"拾页",body:"发现新的匹配岗位，点击查看。",url:"./"};try{d={...d,...e.data.json()}}catch(_){}e.waitUntil(self.registration.showNotification(d.title,{body:d.body,icon:"./icon.svg?v=3",badge:"./icon.svg?v=3",data:{url:d.url}}))});self.addEventListener("notificationclick",e=>{e.notification.close();e.waitUntil(clients.openWindow(e.notification.data?.url||"./"))});
