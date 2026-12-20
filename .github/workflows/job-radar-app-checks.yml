@@ -20,6 +20,7 @@ jobs:
         run: |
           node --check job-radar/app.js
           node job-radar/hunter.test.cjs
+          node job-radar/tracked-history.test.cjs
           node job-radar/edge-role-policy.test.cjs
           node --check job-radar/leads.js
           python -m json.tool job-radar/employers.json >/dev/null
