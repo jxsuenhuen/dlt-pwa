@@ -39,6 +39,12 @@ for (const file of files) {
     "Engineering Coordinator",
     "Order Management Manager",
     "Supply Chain Supervisor",
+    "Customer Service Manager",
+    "Order Processing Director",
+    "销售主管",
+    "订单总监",
+    "财务订单专员",
+    "Quality Engineer",
   ]) {
     assert.equal(eligibleTitle(title), false, `${file}: must reject ${title}`);
   }
@@ -98,6 +104,8 @@ assert.equal(appPolicy.eligibleJob(frontEndJob({tags:["外企代表处","不推�
 assert.equal(appPolicy.eligibleJob(frontEndJob({lastChecked:"2026-12-16T00:00:00Z"})),false,"stale verification must not be recommended");
 assert.equal(appPolicy.eligibleJob(frontEndJob({status:"待核实"})),false,"unverified roles must not be recommended");
 assert.equal(appPolicy.eligibleJob(frontEndJob({title:"Order Management Manager"})),false,"management title must be excluded");
+assert.equal(appPolicy.eligibleJob(frontEndJob({tags:["外企代表处","财务"]})),false,"excluded tags must not enter front-end recommendations");
+assert.equal(appPolicy.eligibleJob(frontEndJob({title:"Sales Support Specialist",description:""})),false,"sales-support title without order/customer-operation evidence must not be recommended");
 console.log("Front-end recommendation parity, freshness, and archive checks passed.");
 
 console.log("Edge role, freshness, archive, and push-policy checks passed for ingestion and push.");
