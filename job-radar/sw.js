@@ -1,6 +1,6 @@
-const CACHE="suzhou-job-radar-v33";
+const CACHE="suzhou-job-radar-v34";
 const SHELL=["./index.html","./style.css","./app.js?v=28","./config.js"];
-const EXTRA=["./manifest.webmanifest?v=24","./icon.svg?v=2","./jobs.json","./leads.js?v=20261213-4","./employers.json"];
+const EXTRA=["./manifest.webmanifest?v=25","./icon.svg?v=3","./jobs.json","./leads.js?v=20261213-4","./employers.json"];
 self.addEventListener("install",event=>event.waitUntil((async()=>{
  const c=await caches.open(CACHE);
  const request=p=>new Request(new URL(p,self.registration.scope),{cache:"reload"});
