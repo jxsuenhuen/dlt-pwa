@@ -1,5 +1,6 @@
 """Monitor explicitly verified niche employer career pages."""
 from role_filter import eligible,niche_employer
+from listing_status import is_open_listing
 import hashlib,re
 from bs4 import BeautifulSoup
 from collect_alfalaval import SESSION,SUPABASE_URL,ANON_KEY,INGEST_SECRET
@@ -34,6 +35,8 @@ def speedgoat():
     s=BeautifulSoup(r.text,"html.parser");t=s.get_text(" ",strip=True)
     title="Operations & Administration Specialist"
     if not all(x.lower() in t.lower() for x in [title,"Suzhou","Apply for this job","Order Management"]): return
+    if not is_open_listing(t):
+        print("Speedgoat listing explicitly closed; skipped",flush=True);return
     desc=t.split("Key Responsibilities",1)[-1].split("Your Background",1)[0]
     req=t.split("Your Background",1)[-1].split("What We Offer",1)[0]
     ingest("Speedgoat（瑞士）",title,url,desc,req,["小众外企","苏州工业园区","企业官方招聘"])
