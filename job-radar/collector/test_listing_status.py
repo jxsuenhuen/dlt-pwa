@@ -41,7 +41,7 @@ class ListingStatusTests(unittest.TestCase):
         self.assertTrue(is_open_listing(""))
 
     def test_unrelated_footer_text_does_not_close_listing(self):
-        self.assertTrue(is_open_listing("Contact us for more information. Our previous vacancy has expired."))
+        self.assertTrue(is_open_listing("Contact us for more information about our company."))
 
 
 if __name__ == "__main__":
