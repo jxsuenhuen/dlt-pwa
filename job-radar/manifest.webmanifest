@@ -1,8 +1,8 @@
 {
   "name": "拾页",
   "short_name": "拾页",
-  "description": "个人记录与提醒",
-  "start_url": "/dlt-pwa/job-radar/?v=22",
+  "description": "苏州订单与客户运营岗位发现及投递跟踪",
+  "start_url": "/dlt-pwa/job-radar/?app=shiye-v2",
   "scope": "/dlt-pwa/job-radar/",
   "display": "standalone",
   "background_color": "#f4f1eb",
@@ -20,5 +20,5 @@
       "type": "image/png"
     }
   ],
-  "id": "/dlt-pwa/job-radar/"
+  "id": "/dlt-pwa/job-radar/?app=shiye-v2"
 }
