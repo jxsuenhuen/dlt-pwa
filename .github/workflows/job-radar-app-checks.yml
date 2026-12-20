@@ -48,7 +48,8 @@ jobs:
           grep -q '"src": "./icon.svg?v=3"' job-radar/manifest.webmanifest
           grep -q 'manifest.webmanifest?v=25' job-radar/index.html
           grep -q '<title>拾页</title>' job-radar/index.html
-          grep -q 'icon.svg?v=2' job-radar/index.html
+          grep -q 'icon.svg?v=3' job-radar/index.html
+          grep -q 'icon.svg?v=3' job-radar/sw.js
           ! grep -q 'page-180.png' job-radar/index.html
           grep -q 'scope:"./"' job-radar/app.js
           grep -q 'source-directory' job-radar/index.html
