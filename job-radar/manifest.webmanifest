@@ -2,8 +2,8 @@
   "name": "拾页",
   "short_name": "拾页",
   "description": "个人记录与提醒",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "/dlt-pwa/job-radar/?v=22",
+  "scope": "/dlt-pwa/job-radar/",
   "display": "standalone",
   "background_color": "#f4f1eb",
   "theme_color": "#f4f1eb",
@@ -19,5 +19,6 @@
       "sizes": "512x512",
       "type": "image/png"
     }
-  ]
+  ],
+  "id": "/dlt-pwa/job-radar/"
 }
