@@ -26,6 +26,7 @@ jobs:
         with:
           node-version: '22'
       - run: python3 -m unittest discover -s job-radar/collector -p test_browser_ohr.py
+      - run: python3 -m unittest discover -s job-radar/collector -p test_listing_status.py
       - name: Install Agent Browser with runner Chrome
         run: |
           npm install -g agent-browser@0.45.0
