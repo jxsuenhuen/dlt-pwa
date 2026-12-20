@@ -24,7 +24,9 @@ def discovered_personio():
         title=h.get_text(" ",strip=True)
         t=soup.get_text(" ",strip=True)
         if not re.search(r"\bSuzhou\b|苏州",t[:600],re.I) or len(title)>130:continue
-        if re.search(r"no longer available|position has been filled|expired|internship|business development",t,re.I):continue
+        if not is_open_listing(t):
+            print("Personio listing explicitly closed; skipped",ident,flush=True);continue
+        if re.search(r"internship|business development",t,re.I):continue
         if not re.search(r"order (management|entry|processing|fulfillment|tracking)|customer orders",t,re.I):continue
         if not any("apply for this job" in a.get_text(" ",strip=True).lower() for a in soup.select("a[href],button:not([disabled])")):continue
         ingest("Speedgoat（瑞士）",title,url,t,"详见英文职位详情",["小众外企","企业官方招聘","浏览器发现"])
@@ -62,7 +64,8 @@ def datwyler():
     t=soup.get_text(" ",strip=True)
     if not all(re.search(re.escape(x),t,re.I) for x in ["Suzhou","Senior Specialist - Customer Service & Inside Sales","Apply now","order fulfilment"]): 
         print("Datwyler listing not verified",flush=True);return
-    if re.search(r"job is no longer available|position has been filled",t,re.I): return
+    if not is_open_listing(t):
+        print("Datwyler listing explicitly closed; skipped",flush=True);return
     ingest("Datwyler（瑞士）","Senior Specialist - Customer Service & Inside Sales",url,t.split("Senior Specialist - Customer Service & Inside Sales",1)[-1],"详见官网",["欧洲细分行业外企","大型外企","企业官方招聘","多地招聘"],"2026-11-26","苏州 / 无锡 / 上海（官网列示）")
 if __name__=="__main__":
     for fn in [speedgoat,liya,discovered_personio]:
