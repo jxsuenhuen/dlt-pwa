@@ -55,7 +55,8 @@ jobs:
           test -n "$SUPABASE_ACCESS_TOKEN"
           export JOB_RADAR_INGEST_SECRET="$(printf '%s' "$SUPABASE_ACCESS_TOKEN:job-radar-ingest-v1" | sha256sum | cut -d' ' -f1)"
           python job-radar/collector/role_filter.py
-          python job-radar/collector/archive_recommendations.py || echo 'Archive not confirmed; retry next run'
+          # Archive is a required integrity step: fail the run if stale recommendations were not confirmed archived.
+          python job-radar/collector/archive_recommendations.py
           python job-radar/collector/collect_niche.py
           python job-radar/collector/collect_ohr.py
           python job-radar/collector/collect_chambers.py
