@@ -45,4 +45,12 @@ assert.equal(records["applied-1"].notes, "已发送中文简历", "original appl
 
 const once = restoreTrackedApplications(restored, records, snapshots);
 assert.equal(once.length, 2, "repeated restoration must remain idempotent");
+const recordsBefore = JSON.stringify(records);
+const snapshotsBefore = JSON.stringify(snapshots);
+const archivedApplied = restored.find(x => x.id === "applied-1");
+assert.equal(archivedApplied.tags.includes("不推荐"), true, "applied history must be explicitly excluded from recommendations");
+assert.equal(archivedApplied.archived, true, "missing applied jobs must be visibly archived");
+assert.equal(JSON.stringify(records), recordsBefore, "restoration must never mutate application records");
+assert.equal(JSON.stringify(snapshots), snapshotsBefore, "restoration must never mutate saved snapshots");
+
 console.log("Tracked application and saved-history restoration checks passed.");
