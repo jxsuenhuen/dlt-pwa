@@ -10,14 +10,10 @@
   "lang": "zh-CN",
   "icons": [
     {
-      "src": "./page-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "./page-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
+      "src": "./icon.svg?v=2",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ],
   "id": "/dlt-pwa/job-radar/?app=shiye-v2"
