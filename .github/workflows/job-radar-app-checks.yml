@@ -35,8 +35,8 @@ jobs:
           grep -q 'jr_application_records' job-radar/app.js
           grep -q 'data-status=' job-radar/app.js
           grep -q 'data-note=' job-radar/app.js
-          grep -q 'suzhou-job-radar-v30' job-radar/sw.js
-          grep -q 'app.js?v=27' job-radar/sw.js
+          grep -q 'suzhou-job-radar-v31' job-radar/sw.js
+          grep -q 'app.js?v=28' job-radar/sw.js
           grep -q 'app.js?v=27' job-radar/index.html
           grep -q '"id": "/dlt-pwa/job-radar/"' job-radar/manifest.webmanifest
           grep -q '"scope": "/dlt-pwa/job-radar/"' job-radar/manifest.webmanifest
