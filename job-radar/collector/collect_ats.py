@@ -30,8 +30,12 @@ def iso(s):
         parsed=datetime.fromisoformat(value.replace("Z","+00:00"))
         return parsed.date().isoformat()
     except ValueError:
-        value=value[:10]
-        return value if re.fullmatch(r"\d{4}-\d{2}-\d{2}",value) else None
+        # Validate calendar dates too; a regex alone accepts impossible dates
+        # such as 2026-02-31 and would later crash stale-date review.
+        try:
+            return date.fromisoformat(value[:10]).isoformat()
+        except ValueError:
+            return None
 def provider(url):
     u=urlparse(url); host=u.hostname or ""; parts=u.path.strip("/").split("/")
     if host in ("boards.greenhouse.io","job-boards.greenhouse.io","boards.eu.greenhouse.io","job-boards.eu.greenhouse.io"):
@@ -129,7 +133,10 @@ def process(e,b):
 def tests():
     assert iso("2026-12-01T10:30:00Z")=="2026-12-01"
     assert iso(1796121000000)=="2026-12-01"
+    assert iso("2026-02-31") is None
+    assert iso("2026-13-01") is None
     assert iso(None) is None
+    assert review_flags("Order management","2026-02-31",date(2026,12,21))==[]
     assert provider("https://job-boards.greenhouse.io/acme/jobs/123")==("greenhouse","acme","")
     assert provider("https://boards.greenhouse.io/embed/job_board?for=acme")==("greenhouse","acme","")
     assert provider("https://job-boards.eu.greenhouse.io/acme/jobs/123")==("greenhouse","acme","eu")
