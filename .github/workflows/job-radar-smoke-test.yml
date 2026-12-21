@@ -16,7 +16,8 @@ jobs:
       - name: Check deployed PWA files and branding
         run: |
           test -s job-radar/index.html
-          grep -q '苏州职聘雷达' job-radar/index.html
+          grep -q '<title>拾页</title>' job-radar/index.html
+          grep -q '拾页' job-radar/index.html
           grep -q 'm.liepin.com/city-suzhou' job-radar/index.html
           grep -q '<option>猎聘</option>' job-radar/index.html
           grep -q 'data-tab="saved"' job-radar/index.html
@@ -28,7 +29,7 @@ jobs:
           grep -Eq 'vapidPublicKey: "[A-Za-z0-9_-]{80,}"' job-radar/config.js
       - name: Check published page
         run: |
-          curl -fsS https://jxsuenhuen.github.io/dlt-pwa/job-radar/ | grep -q '苏州职聘雷达'
+          curl -fsS 'https://jxsuenhuen.github.io/dlt-pwa/job-radar/?v=21' | grep -q '<title>拾页</title>'
           curl -fsS https://jxsuenhuen.github.io/dlt-pwa/job-radar/config.js | grep -q 'vapidPublicKey'
       - name: Check Supabase jobs table and deployed Edge Functions
         env:
