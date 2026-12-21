@@ -3,6 +3,7 @@ This discovery task only produces reviewable leads; no ingestion or notification
 No private APIs, login, or application submission.
 """
 import hashlib,json,re,time,html
+from datetime import date,datetime,timedelta,timezone
 from pathlib import Path
 from urllib.parse import urlparse,urljoin,parse_qs
 from xml.etree import ElementTree as ET
@@ -81,8 +82,8 @@ def boards(e):
         b=provider(urljoin(r.url,a.get("href") or a.get("src")))
         if b:found.add(b)
     return sorted(found)[:3]
-def review_flags(description):
-    """Surface mixed-duty risks for a human reviewer; never auto-approve an ATS lead."""
+def review_flags(description,published_date=None,today=None):
+    """Surface mixed-duty and stale-date risks for human review; never auto-approve an ATS lead."""
     flags=[]
     if re.search(r"import[/ -]?export|international trade|customs|export controls|cross-border trade",description,re.I):
         flags.append("跨境贸易/进出口职责需人工确认")
@@ -90,6 +91,12 @@ def review_flags(description):
         flags.append("财务/付款职责需人工确认")
     if re.search(r"spoken English|fluent English|excellent spoken|口语|流利英语",description,re.I):
         flags.append("英语口语要求需人工确认")
+    published=iso(published_date)
+    if published:
+        posted=date.fromisoformat(published)
+        reference=today or datetime.now(timezone.utc).date()
+        if posted < reference-timedelta(days=60):
+            flags.append("发布日期超过60天，需重新核实是否仍在招")
     return flags
 
 def process(e,b):
@@ -102,7 +109,7 @@ def process(e,b):
         matched+=1
         # Use established dedicated collectors for existing employers; do not duplicate their records.
         # Unreviewed employer size or ownership must never trigger a notification.
-        flags=review_flags(j["desc"])
+        flags=review_flags(j["desc"],j.get("date"))
         leads.append({**j,"company":e["name"],"provider":b[0],"review_status":"pending","review_flags":flags,"employer_evidence":e["evidence"]})
         print("ATS_LEAD",e["name"],b[0],j["title"],j["location"],"review_flags="+("|".join(flags) or "none"),j["url"],flush=True)
     print("ATS_SCAN",e["name"],b[0],"published",seen,"matching leads",matched,flush=True)
@@ -119,6 +126,8 @@ def tests():
     assert review_flags("Order entry and delivery coordination")==[]
     mixed=review_flags("Coordinate import/export customs, accounts payable and fluent spoken English")
     assert len(mixed)==3, "mixed trade, finance and spoken-English duties must be surfaced for manual review"
+    assert "发布日期超过60天，需重新核实是否仍在招" in review_flags("Order management","2026-01-01",date(2026,12,21))
+    assert review_flags("Order management","2026-12-01",date(2026,12,21))==[]
 if __name__=="__main__":
     tests()
     entries=json.loads((Path(__file__).resolve().parents[1]/"employers.json").read_text(encoding="utf-8"))
