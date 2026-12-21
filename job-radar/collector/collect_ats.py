@@ -18,8 +18,20 @@ CITY=re.compile(r"\b(suzhou|kunshan|taicang|changshu|zhangjiagang)\b|苏州|昆�
 TOKEN=re.compile(r"^[a-zA-Z0-9_-]+$")
 def plain(s):return BeautifulSoup(html.unescape(str(s or "")),"html.parser").get_text(" ",strip=True)
 def iso(s):
-    s=str(s or "")[:10]
-    return s if re.fullmatch(r"\d{4}-\d{2}-\d{2}",s) else None
+    if s is None or s=="":
+        return None
+    if isinstance(s,(int,float)):
+        # Lever exposes createdAt as Unix milliseconds; tolerate seconds too.
+        stamp=s/1000 if s>100000000000 else s
+        try:return datetime.fromtimestamp(stamp,timezone.utc).date().isoformat()
+        except (OverflowError,OSError,ValueError):return None
+    value=str(s).strip()
+    try:
+        parsed=datetime.fromisoformat(value.replace("Z","+00:00"))
+        return parsed.date().isoformat()
+    except ValueError:
+        value=value[:10]
+        return value if re.fullmatch(r"\d{4}-\d{2}-\d{2}",value) else None
 def provider(url):
     u=urlparse(url); host=u.hostname or ""; parts=u.path.strip("/").split("/")
     if host in ("boards.greenhouse.io","job-boards.greenhouse.io","boards.eu.greenhouse.io","job-boards.eu.greenhouse.io"):
@@ -42,7 +54,7 @@ def fetch(board):
         data=get(base+"/v1/boards/"+token+"/jobs",params={"content":"true"}).json()
         if not isinstance(data.get("jobs"),list):raise ValueError("invalid Greenhouse feed")
         for j in data["jobs"]:
-            yield row(j.get("id"),j.get("title"),(j.get("location") or {}).get("name"),j.get("content"),j.get("absolute_url"))
+            yield row(j.get("id"),j.get("title"),(j.get("location") or {}).get("name"),j.get("content"),j.get("absolute_url"),date=j.get("updated_at") or j.get("first_published"))
     elif system=="lever":
         base="https://api.eu.lever.co/v0/postings/" if region=="eu" else "https://api.lever.co/v0/postings/"
         for offset in range(0,2000,100):
@@ -52,7 +64,7 @@ def fetch(board):
                 c=j.get("categories") or {}
                 loc=c.get("location") or ""
                 if c.get("allLocations"):loc+=" / "+" / ".join(c["allLocations"])
-                yield row(j.get("id"),j.get("text"),loc,j.get("descriptionPlain") or j.get("description"),j.get("hostedUrl"),j.get("applyUrl"))
+                yield row(j.get("id"),j.get("text"),loc,j.get("descriptionPlain") or j.get("description"),j.get("hostedUrl"),j.get("applyUrl"),j.get("createdAt"))
             if len(data)<100:break
             time.sleep(2)
     elif system=="personio":
@@ -115,6 +127,9 @@ def process(e,b):
     print("ATS_SCAN",e["name"],b[0],"published",seen,"matching leads",matched,flush=True)
     return {"company":e["name"],"provider":b[0],"status":"ok","published":seen,"matched":matched,"leads":leads}
 def tests():
+    assert iso("2026-12-01T10:30:00Z")=="2026-12-01"
+    assert iso(1796121000000)=="2026-12-01"
+    assert iso(None) is None
     assert provider("https://job-boards.greenhouse.io/acme/jobs/123")==("greenhouse","acme","")
     assert provider("https://boards.greenhouse.io/embed/job_board?for=acme")==("greenhouse","acme","")
     assert provider("https://job-boards.eu.greenhouse.io/acme/jobs/123")==("greenhouse","acme","eu")
