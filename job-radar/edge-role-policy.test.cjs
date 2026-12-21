@@ -63,6 +63,7 @@ for (const file of files) {
     ...overrides,
   });
   assert.equal(eligibleJob(approved()), true, `${file}: verified order role should pass`);
+  assert.equal(eligibleJob(approved({ tags: [] })), true, `${file}: missing employer classification must not block an otherwise eligible role`);
   assert.equal(eligibleJob(approved({ tags: ["本地机构"], title: "Sales Support Specialist", description: "SAP order processing" })), true, `${file}: verified local sales-support role should pass`);
   assert.equal(eligibleJob(approved({ tags: ["不推荐"] })), false, `${file}: archived recommendation must stay excluded`);
   assert.equal(eligibleJob(approved({ tags: ["大型外企"] })), false, `${file}: large-company tag must stay excluded`);
