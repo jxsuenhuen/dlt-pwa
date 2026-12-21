@@ -81,6 +81,17 @@ def boards(e):
         b=provider(urljoin(r.url,a.get("href") or a.get("src")))
         if b:found.add(b)
     return sorted(found)[:3]
+def review_flags(description):
+    """Surface mixed-duty risks for a human reviewer; never auto-approve an ATS lead."""
+    flags=[]
+    if re.search(r"import[/ -]?export|international trade|customs|export controls|cross-border trade",description,re.I):
+        flags.append("跨境贸易/进出口职责需人工确认")
+    if re.search(r"finance manager|accounts payable|accounts receivable|vendor payment|financial reporting|财务|会计|应付账款|应收账款",description,re.I):
+        flags.append("财务/付款职责需人工确认")
+    if re.search(r"spoken English|fluent English|excellent spoken|口语|流利英语",description,re.I):
+        flags.append("英语口语要求需人工确认")
+    return flags
+
 def process(e,b):
     seen=matched=0
     leads=[]
@@ -91,8 +102,9 @@ def process(e,b):
         matched+=1
         # Use established dedicated collectors for existing employers; do not duplicate their records.
         # Unreviewed employer size or ownership must never trigger a notification.
-        leads.append({**j,"company":e["name"],"provider":b[0],"review_status":"pending","employer_evidence":e["evidence"]})
-        print("ATS_LEAD",e["name"],b[0],j["title"],j["location"],j["url"],flush=True)
+        flags=review_flags(j["desc"])
+        leads.append({**j,"company":e["name"],"provider":b[0],"review_status":"pending","review_flags":flags,"employer_evidence":e["evidence"]})
+        print("ATS_LEAD",e["name"],b[0],j["title"],j["location"],"review_flags="+("|".join(flags) or "none"),j["url"],flush=True)
     print("ATS_SCAN",e["name"],b[0],"published",seen,"matching leads",matched,flush=True)
     return {"company":e["name"],"provider":b[0],"status":"ok","published":seen,"matched":matched,"leads":leads}
 def tests():
@@ -104,6 +116,9 @@ def tests():
     assert provider("https://example.com/jobs/lever")==None
     assert not CITY.search("Shanghai, China")
     assert CITY.search("Suzhou, China")
+    assert review_flags("Order entry and delivery coordination")==[]
+    mixed=review_flags("Coordinate import/export customs, accounts payable and fluent spoken English")
+    assert len(mixed)==3, "mixed trade, finance and spoken-English duties must be surfaced for manual review"
 if __name__=="__main__":
     tests()
     entries=json.loads((Path(__file__).resolve().parents[1]/"employers.json").read_text(encoding="utf-8"))
