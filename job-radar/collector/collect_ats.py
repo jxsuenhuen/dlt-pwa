@@ -32,8 +32,12 @@ def iso(s):
     except ValueError:
         # Validate calendar dates too; a regex alone accepts impossible dates
         # such as 2026-02-31 and would later crash stale-date review.
+        # Accept a bare YYYY-MM-DD only; do not silently truncate malformed
+        # suffixes (for example, 2026-12-01garbage) into a valid date.
+        if len(value)!=10:
+            return None
         try:
-            return date.fromisoformat(value[:10]).isoformat()
+            return date.fromisoformat(value).isoformat()
         except ValueError:
             return None
 def provider(url):
@@ -135,6 +139,8 @@ def tests():
     assert iso(1796121000000)=="2026-12-01"
     assert iso("2026-02-31") is None
     assert iso("2026-13-01") is None
+    assert iso("2026-12-01garbage") is None
+    assert iso("2026-12-01 trailing") is None
     assert iso(None) is None
     assert review_flags("Order management","2026-02-31",date(2026,12,21))==[]
     assert provider("https://job-boards.greenhouse.io/acme/jobs/123")==("greenhouse","acme","")
