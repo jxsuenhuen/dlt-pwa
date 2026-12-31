@@ -1,0 +1,18 @@
+{
+  "game": "DLT",
+  "version": 1,
+  "issue": "27001",
+  "draw_date": "2027-01-02",
+  "locked_at": "2026-12-31T23:42:28+08:00",
+  "history_cutoff": "26150",
+  "prior_sha256": "39087a79753e488b06a87ff017102cf0e8201c6a55be24db9ef2d68ecd01a5e1",
+  "program_sha256": "4571548cc7a2a88e3340d0d182e59b567dbe22eaf0c1a265d20b51b8feb576f0",
+  "reference_sha256": "41fb5b88e8ee21ebc6ea0a08af8370cca7d546a26b8bfb32230fc499d41b9197",
+  "entry_sha256": {
+    "final": "b6ebeb1904d5d352e1e1685871d188e7a76faa1b75e0d76a0b3a068347efb0db",
+    "uniform_disjoint": "8e6e3e14538fe2c627b478f1c3b8a4ee0c6d3d55a34566567ea62389893bc343",
+    "delay120": "66d075a582bccbcc46ba72a02e6f3d595ebfd2b162a66089c38ecd00fa0eced4",
+    "freq120": "4947f562f90f3ff8d5bd08aec0dfc2593752db5776f0a8e644e5d9b1915d4991",
+    "cold_hot30": "74c6cd4e15f2a6d756abbcc7fcbb50ae26b39c4ed82c7c4e7e81e664b11e0ea7"
+  }
+}

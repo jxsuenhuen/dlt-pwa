@@ -1,0 +1,438 @@
+{
+  "version": 1,
+  "scope": "retrospective",
+  "from": "20037",
+  "to": "26150",
+  "rows_without_date": 962,
+  "rows_without_source": 962,
+  "input_sha256": "175dcf8e471147c23b67c008f638219d16799e84bcafa48edf2f7090a4289989",
+  "predictions_sha256": "83ee74d22a8263ce344e378db3901d12a3fb99bb55fd682a2e18b84a1b9f998e",
+  "theory": {
+    "one": {
+      "counts_by_winning_lines": [
+        19996515,
+        1429197
+      ],
+      "outcomes": 21425712,
+      "any": 0.06670476108331891
+    },
+    "three_disjoint": {
+      "counts_by_winning_lines": [
+        17207127,
+        4149579,
+        69006,
+        0
+      ],
+      "outcomes": 21425712,
+      "any": 0.19689357347844494
+    },
+    "three_iid": 0.18706251230855264
+  },
+  "misleading_maxima_if_read_as_win": 148,
+  "models": {
+    "final": {
+      "winning_lines": 205,
+      "lines": 3000,
+      "winning_draws": 204,
+      "draws": 1000,
+      "disjoint_draws": 1000,
+      "blocks": [
+        {
+          "winning_lines": 45,
+          "lines": 600,
+          "winning_draws": 45,
+          "draws": 200
+        },
+        {
+          "winning_lines": 44,
+          "lines": 600,
+          "winning_draws": 44,
+          "draws": 200
+        },
+        {
+          "winning_lines": 39,
+          "lines": 600,
+          "winning_draws": 39,
+          "draws": 200
+        },
+        {
+          "winning_lines": 38,
+          "lines": 600,
+          "winning_draws": 37,
+          "draws": 200
+        },
+        {
+          "winning_lines": 39,
+          "lines": 600,
+          "winning_draws": 39,
+          "draws": 200
+        }
+      ],
+      "prizes_by_rule": {
+        "2019": {
+          "8": 15,
+          "9": 164
+        },
+        "2026": {
+          "6": 4,
+          "7": 22
+        }
+      },
+      "vs_uniform_disjoint": {
+        "line": {
+          "pp": 0.4,
+          "approx95_pp": [
+            -0.7836,
+            1.5836
+          ]
+        },
+        "any": {
+          "pp": 1.6,
+          "approx95_pp": [
+            -1.8734,
+            5.0734
+          ]
+        },
+        "any_only_here": 165,
+        "any_only_reference": 149,
+        "mcnemar_two_sided": 0.397311
+      }
+    },
+    "uniform_disjoint": {
+      "winning_lines": 193,
+      "lines": 3000,
+      "winning_draws": 188,
+      "draws": 1000,
+      "disjoint_draws": 1000,
+      "blocks": [
+        {
+          "winning_lines": 37,
+          "lines": 600,
+          "winning_draws": 36,
+          "draws": 200
+        },
+        {
+          "winning_lines": 47,
+          "lines": 600,
+          "winning_draws": 45,
+          "draws": 200
+        },
+        {
+          "winning_lines": 40,
+          "lines": 600,
+          "winning_draws": 38,
+          "draws": 200
+        },
+        {
+          "winning_lines": 33,
+          "lines": 600,
+          "winning_draws": 33,
+          "draws": 200
+        },
+        {
+          "winning_lines": 36,
+          "lines": 600,
+          "winning_draws": 36,
+          "draws": 200
+        }
+      ],
+      "prizes_by_rule": {
+        "2019": {
+          "7": 1,
+          "8": 28,
+          "9": 143
+        },
+        "2026": {
+          "5": 1,
+          "6": 2,
+          "7": 18
+        }
+      },
+      "vs_final": {
+        "line": {
+          "pp": -0.4,
+          "approx95_pp": [
+            -1.5836,
+            0.7836
+          ]
+        },
+        "any": {
+          "pp": -1.6,
+          "approx95_pp": [
+            -5.0734,
+            1.8734
+          ]
+        },
+        "any_only_here": 149,
+        "any_only_reference": 165,
+        "mcnemar_two_sided": 0.397311
+      }
+    },
+    "delay120": {
+      "winning_lines": 187,
+      "lines": 3000,
+      "winning_draws": 184,
+      "draws": 1000,
+      "disjoint_draws": 1000,
+      "blocks": [
+        {
+          "winning_lines": 29,
+          "lines": 600,
+          "winning_draws": 28,
+          "draws": 200
+        },
+        {
+          "winning_lines": 43,
+          "lines": 600,
+          "winning_draws": 43,
+          "draws": 200
+        },
+        {
+          "winning_lines": 48,
+          "lines": 600,
+          "winning_draws": 48,
+          "draws": 200
+        },
+        {
+          "winning_lines": 28,
+          "lines": 600,
+          "winning_draws": 26,
+          "draws": 200
+        },
+        {
+          "winning_lines": 39,
+          "lines": 600,
+          "winning_draws": 39,
+          "draws": 200
+        }
+      ],
+      "prizes_by_rule": {
+        "2019": {
+          "6": 2,
+          "8": 17,
+          "9": 139
+        },
+        "2026": {
+          "5": 1,
+          "6": 5,
+          "7": 23
+        }
+      },
+      "vs_final": {
+        "line": {
+          "pp": -0.6,
+          "approx95_pp": [
+            -1.7904,
+            0.5904
+          ]
+        },
+        "any": {
+          "pp": -2.0,
+          "approx95_pp": [
+            -5.5167,
+            1.5167
+          ]
+        },
+        "any_only_here": 151,
+        "any_only_reference": 171,
+        "mcnemar_two_sided": 0.289663
+      },
+      "vs_uniform_disjoint": {
+        "line": {
+          "pp": -0.2,
+          "approx95_pp": [
+            -1.3838,
+            0.9838
+          ]
+        },
+        "any": {
+          "pp": -0.4,
+          "approx95_pp": [
+            -3.8302,
+            3.0302
+          ]
+        },
+        "any_only_here": 151,
+        "any_only_reference": 155,
+        "mcnemar_two_sided": 0.863868
+      }
+    },
+    "freq120": {
+      "winning_lines": 207,
+      "lines": 3000,
+      "winning_draws": 204,
+      "draws": 1000,
+      "disjoint_draws": 1000,
+      "blocks": [
+        {
+          "winning_lines": 51,
+          "lines": 600,
+          "winning_draws": 51,
+          "draws": 200
+        },
+        {
+          "winning_lines": 45,
+          "lines": 600,
+          "winning_draws": 44,
+          "draws": 200
+        },
+        {
+          "winning_lines": 28,
+          "lines": 600,
+          "winning_draws": 28,
+          "draws": 200
+        },
+        {
+          "winning_lines": 38,
+          "lines": 600,
+          "winning_draws": 38,
+          "draws": 200
+        },
+        {
+          "winning_lines": 45,
+          "lines": 600,
+          "winning_draws": 43,
+          "draws": 200
+        }
+      ],
+      "prizes_by_rule": {
+        "2019": {
+          "5": 1,
+          "6": 1,
+          "8": 11,
+          "9": 165
+        },
+        "2026": {
+          "6": 1,
+          "7": 28
+        }
+      },
+      "vs_final": {
+        "line": {
+          "pp": 0.0667,
+          "approx95_pp": [
+            -1.1063,
+            1.2396
+          ]
+        },
+        "any": {
+          "pp": 0,
+          "approx95_pp": [
+            -3.4527,
+            3.4527
+          ]
+        },
+        "any_only_here": 155,
+        "any_only_reference": 155,
+        "mcnemar_two_sided": 1
+      },
+      "vs_uniform_disjoint": {
+        "line": {
+          "pp": 0.4667,
+          "approx95_pp": [
+            -0.6986,
+            1.632
+          ]
+        },
+        "any": {
+          "pp": 1.6,
+          "approx95_pp": [
+            -1.7951,
+            4.9951
+          ]
+        },
+        "any_only_here": 158,
+        "any_only_reference": 142,
+        "mcnemar_two_sided": 0.38651
+      }
+    },
+    "cold_hot30": {
+      "winning_lines": 193,
+      "lines": 3000,
+      "winning_draws": 191,
+      "draws": 1000,
+      "disjoint_draws": 1000,
+      "blocks": [
+        {
+          "winning_lines": 30,
+          "lines": 600,
+          "winning_draws": 29,
+          "draws": 200
+        },
+        {
+          "winning_lines": 44,
+          "lines": 600,
+          "winning_draws": 43,
+          "draws": 200
+        },
+        {
+          "winning_lines": 34,
+          "lines": 600,
+          "winning_draws": 34,
+          "draws": 200
+        },
+        {
+          "winning_lines": 35,
+          "lines": 600,
+          "winning_draws": 35,
+          "draws": 200
+        },
+        {
+          "winning_lines": 50,
+          "lines": 600,
+          "winning_draws": 50,
+          "draws": 200
+        }
+      ],
+      "prizes_by_rule": {
+        "2019": {
+          "7": 1,
+          "8": 10,
+          "9": 150
+        },
+        "2026": {
+          "6": 3,
+          "7": 29
+        }
+      },
+      "vs_final": {
+        "line": {
+          "pp": -0.4,
+          "approx95_pp": [
+            -1.5763,
+            0.7763
+          ]
+        },
+        "any": {
+          "pp": -1.3,
+          "approx95_pp": [
+            -4.7795,
+            2.1795
+          ]
+        },
+        "any_only_here": 151,
+        "any_only_reference": 164,
+        "mcnemar_two_sided": 0.499024
+      },
+      "vs_uniform_disjoint": {
+        "line": {
+          "pp": 0.0,
+          "approx95_pp": [
+            -1.1766,
+            1.1766
+          ]
+        },
+        "any": {
+          "pp": 0.3,
+          "approx95_pp": [
+            -3.1359,
+            3.7359
+          ]
+        },
+        "any_only_here": 155,
+        "any_only_reference": 152,
+        "mcnemar_two_sided": 0.909146
+      }
+    }
+  }
+}
